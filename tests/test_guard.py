@@ -181,6 +181,6 @@ async def test_card_data(summer, hass, hass_ws_client):
     data = (await client.receive_json())["event"]
     assert [r["name"] for r in data["rooms"]] == ["Bad", "Flur"]
     assert data["rooms"][1]["values"] == {"temperatur": 22, "feuchte": 50, "taupunkt": 11.1}
-    assert (data["reserve"], data["room"], data["highest_entity"], data["guard"]) == (10, "Bad", "sensor.bad_tp", True)
+    assert (data["reserve"], data["room"], data["highest_entity"], data["guard"]) == (10, "Bad", "sensor.raume_bad_taupunkt", True)
     summer.set(bad_tp=15)
     assert (await client.receive_json())["event"]["reserve"] == 7

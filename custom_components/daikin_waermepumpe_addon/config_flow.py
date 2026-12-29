@@ -47,7 +47,15 @@ from .const import (
 )
 from .manager import AddonConfigEntry
 from .notifier import available_targets
-from .rooms import DEW_POINT, FLOOR, HUMIDITY, NAME as ROOM_NAME, TEMPERATURE, clean
+from .rooms import (
+    DEW_POINT,
+    FLOOR,
+    HUMIDITY,
+    NAME as ROOM_NAME,
+    TEMPERATURE,
+    clean,
+    suggest,
+)
 
 _DOMAINS = {
     CONF_WATER_TEMP: ["sensor", "input_number"],
@@ -219,7 +227,7 @@ class AddonOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Räume einzeln bearbeiten."""
-        return self._rooms("rooms", _ROOM_LIST, user_input)
+        return self._rooms("rooms", _ROOM_LIST, user_input, suggest(self.hass))
 
     async def async_step_rooms_text(
         self, user_input: dict[str, Any] | None = None
@@ -228,10 +236,15 @@ class AddonOptionsFlow(OptionsFlow):
         return self._rooms("rooms_text", ObjectSelector(), user_input)
 
     def _rooms(
-        self, step: str, field: ObjectSelector, user_input: dict[str, Any] | None
+        self,
+        step: str,
+        field: ObjectSelector,
+        user_input: dict[str, Any] | None,
+        suggested: list[dict[str, Any]] | None = None,
     ) -> ConfigFlowResult:
         current = self.config_entry.options
-        rooms = list(current.get(CONF_ROOMS) or [])
+        # Beim ersten Mal mit den Bereichen von Home Assistant beginnen
+        rooms = list(current.get(CONF_ROOMS, suggested) or [])
         errors: dict[str, str] = {}
         reason = ""
         if user_input is not None:

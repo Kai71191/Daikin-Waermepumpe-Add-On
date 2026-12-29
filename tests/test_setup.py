@@ -49,19 +49,19 @@ async def test_options_remove_function(hass, plant):
     await plant.start()
     devices = dr.async_get(hass)
     names = lambda: {d.name for d in dr.async_entries_for_config_entry(devices, plant.entry.entry_id)}
-    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "WP Sperre", "Kühlbetrieb", "Arbeitszahl"}
+    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "WP Sperre", "Kühlbetrieb", "Arbeitszahl", "Räume"}
     flow = await options_step(hass, plant, "entities")
     left = {k: v for k, v in FORM.items() if k != "contact"}
     await hass.config_entries.options.async_configure(flow["flow_id"], left)
     await hass.async_block_till_done()
-    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "Kühlbetrieb", "Arbeitszahl"}
+    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "Kühlbetrieb", "Arbeitszahl", "Räume"}
     assert hass.states.get("switch.wp_sperre_zeitsteuerung") is None
 
 
 async def test_all_entities_have_texts(hass, plant):
     await plant.start()
     entries = er.async_entries_for_config_entry(er.async_get(hass), plant.entry.entry_id)
-    assert len(entries) == 80
+    assert len(entries) == 82
     icons = json.loads((ROOT / "icons.json").read_text())["entity"]
     for language in ("de", "en"):
         texts = json.loads((ROOT / "translations" / f"{language}.json").read_text())
@@ -254,3 +254,64 @@ async def test_rooms_as_text_and_list(hass, plant):
     await hass.config_entries.options.async_configure(flow["flow_id"], FORM)
     await hass.async_block_till_done()
     assert len(plant.entry.options["rooms"]) == 2
+
+
+async def test_room_sensors_follow_the_list(hass, plant):
+    await plant.start()
+    assert hass.states.get("sensor.raume_flur_taupunkt").state == "11.1"
+    assert hass.states.get("sensor.raume_flur_taupunkt").attributes["reserve"] == 10.9
+    assert hass.states.get("sensor.raume_bad_taupunkt").state == "12.0"
+    flow = await options_step(hass, plant, "rooms_text")
+    double = [{"name": "Bad", "taupunkt": "sensor.a"}, {"name": "bad", "taupunkt": "sensor.b"}]
+    result = await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": double})
+    assert "gibt es schon" in result["description_placeholders"]["reason"]
+    flur = [{"name": "Flur", "temperatur": "sensor.flur_t", "feuchte": "sensor.flur_f"}]
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": flur})
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    assert registry.async_get("sensor.raume_bad_taupunkt") is None
+    assert registry.async_get("sensor.raume_flur_taupunkt")
+    flow = await options_step(hass, plant, "rooms")
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": []})
+    await hass.async_block_till_done()
+    assert registry.async_get("sensor.raume_flur_taupunkt") is None
+    assert "Räume" not in {d.name for d in dr.async_entries_for_config_entry(dr.async_get(hass), plant.entry.entry_id)}
+
+
+async def test_own_sensor_is_only_a_fallback(hass, plant):
+    plant.set(alt=5)
+    await plant.start(rooms=[{"name": "Flur", "temperatur": "sensor.flur_t", "feuchte": "sensor.flur_f", "taupunkt": "sensor.alt"}])
+    assert hass.states.get("sensor.raume_flur_taupunkt").state == "11.1"
+    plant.set(flur_f="unavailable")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.raume_flur_taupunkt").state == "5.0"
+
+
+async def test_rooms_are_suggested_from_areas(hass, plant):
+    from homeassistant.helpers import area_registry as ar, floor_registry as fr
+    floors, areas, devices, registry = fr.async_get(hass), ar.async_get(hass), dr.async_get(hass), er.async_get(hass)
+    ground = floors.async_create("Erdgeschoss", level=0)
+    upper = floors.async_create("Obergeschoss", level=1)
+    await plant.start(_without=["rooms"])
+    hass.states.async_set("sensor.bad_t", "24", {"device_class": "temperature"})
+    hass.states.async_set("sensor.bad_f", "60", {"device_class": "humidity"})
+
+    def device(area, name, kinds):
+        entry = devices.async_get_or_create(config_entry_id=plant.entry.entry_id, identifiers={("test", name)}, name=name)
+        devices.async_update_device(entry.id, area_id=area.id)
+        for kind in kinds:
+            registry.async_get_or_create("sensor", "test", f"{name}_{kind}", suggested_object_id=f"{name}_{kind}",
+                                         device_id=entry.id, original_device_class=kind)
+
+    kitchen = areas.async_create("Küche", floor_id=ground.floor_id)
+    device(kitchen, "kueche", ["temperature", "humidity"])
+    attic = areas.async_create("Dach", floor_id=upper.floor_id)
+    device(attic, "dach", ["temperature"])
+    bath = areas.async_create("Bad", floor_id=upper.floor_id)
+    areas.async_update(bath.id, temperature_entity_id="sensor.bad_t", humidity_entity_id="sensor.bad_f")
+    flow = await options_step(hass, plant, "rooms")
+    key = next(iter(flow["data_schema"].schema))
+    assert key.description["suggested_value"] == [
+        {"name": "Küche", "etage": "Erdgeschoss", "temperatur": "sensor.kueche_temperature", "feuchte": "sensor.kueche_humidity"},
+        {"name": "Bad", "etage": "Obergeschoss", "temperatur": "sensor.bad_t", "feuchte": "sensor.bad_f"},
+    ]

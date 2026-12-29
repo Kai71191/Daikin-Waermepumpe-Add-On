@@ -150,8 +150,11 @@ Räume legst du über das Zahnrad an, einzeln unter „Räume bearbeiten“ oder
   etage: Obergeschoss
   temperatur: sensor.bad_temperatur
   feuchte: sensor.bad_luftfeuchtigkeit
-  taupunkt: sensor.bad_taupunkt   # optional, wird sonst berechnet
 ```
+
+- Den Taupunkt berechnet die Integration. Je Raum entsteht im Gerät „Räume“ ein Sensor, zum Beispiel `sensor.raume_bad_taupunkt`. Der Abstand zum Vorlauf steht in den Attributen.
+- Sind noch keine Räume eingetragen, schlägt „Räume bearbeiten“ passende aus deinen Bereichen vor. Erkannt wird ein Bereich, wenn dort Temperatur und Luftfeuchte hinterlegt sind oder genau ein Gerät beides misst.
+- Eine zusätzliche Zeile `taupunkt` mit einem eigenen Sensor ist möglich. Er wird nur genutzt, wenn Temperatur oder Feuchte fehlen.
 
 Fürs Dashboard:
 

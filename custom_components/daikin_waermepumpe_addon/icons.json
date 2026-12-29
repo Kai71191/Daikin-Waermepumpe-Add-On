@@ -124,6 +124,9 @@
       }
     },
     "sensor": {
+      "rooms_dew_point": {
+        "default": "mdi:water-thermometer-outline"
+      },
       "water_current": {
         "default": "mdi:thermometer-water"
       },

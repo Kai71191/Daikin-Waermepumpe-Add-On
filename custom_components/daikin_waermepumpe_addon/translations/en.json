@@ -109,14 +109,14 @@
       },
       "rooms": {
         "title": "Edit rooms",
-        "description": "For the dew point guard and the room card. Without a dew point sensor, the dew point is calculated from temperature and humidity.",
+        "description": "The dew point is calculated from temperature and humidity and added as a sensor for each room. If there are no rooms yet, matching ones from your areas are suggested.",
         "data": {
           "rooms": "Rooms"
         }
       },
       "rooms_text": {
         "title": "Paste rooms as text",
-        "description": "List in YAML format. For each room name and taupunkt (dew point) or temperatur and feuchte (humidity), optionally etage (floor).",
+        "description": "List in YAML format. For each room name, temperatur and feuchte (humidity), optionally etage (floor).",
         "data": {
           "rooms": "Rooms"
         }
@@ -248,6 +248,14 @@
       }
     },
     "sensor": {
+      "rooms_dew_point": {
+        "name": "{room} dew point",
+        "state_attributes": {
+          "reserve": {
+            "name": "Distance to flow (K)"
+          }
+        }
+      },
       "water_current": {
         "name": "Hot water now"
       },
@@ -638,7 +646,7 @@
           "name": "Humidity"
         },
         "taupunkt": {
-          "name": "Dew point"
+          "name": "Own dew point sensor (fallback only)"
         }
       }
     }

@@ -18,8 +18,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, REQUIRED
+from .const import DOMAIN, REQUIRED, ROOMS
 from .manager import AddonConfigEntry, AddonManager
+from .rooms import unique_id
 from .websocket import ws_rooms
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -64,7 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AddonConfigEntry) -> boo
     entry.runtime_data = manager
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     _remove_unused_devices(hass, entry, manager)
-    _remove_old_entities(hass, entry)
+    _remove_old_entities(hass, entry, manager)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -74,19 +75,24 @@ def _remove_unused_devices(
 ) -> None:
     """Geräte von Bereichen entfernen, die nicht mehr eingerichtet sind."""
     registry = dr.async_get(hass)
-    for area in REQUIRED:
+    for area in (*REQUIRED, ROOMS):
+        used = bool(manager.rooms.rooms) if area == ROOMS else manager.ready(area)
         device = registry.async_get_device_by_identifier((DOMAIN, area), entry.entry_id)
-        if device and not manager.ready(area):
+        if device and not used:
             registry.async_update_device(
                 device.id, remove_config_entry_id=entry.entry_id
             )
 
 
-def _remove_old_entities(hass: HomeAssistant, entry: AddonConfigEntry) -> None:
-    """Entitäten früherer Versionen entfernen."""
+def _remove_old_entities(
+    hass: HomeAssistant, entry: AddonConfigEntry, manager: AddonManager
+) -> None:
+    """Entitäten früherer Versionen und gelöschter Räume entfernen."""
     registry = er.async_get(hass)
+    rooms = {unique_id(room) for room in manager.rooms.rooms}
     for item in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if item.unique_id in OLD_ENTITIES:
+        gone = item.unique_id.startswith("room_") and item.unique_id not in rooms
+        if gone or item.unique_id in OLD_ENTITIES:
             registry.async_remove(item.entity_id)
 
 

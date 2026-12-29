@@ -109,14 +109,14 @@
       },
       "rooms": {
         "title": "Räume bearbeiten",
-        "description": "Für Taupunktwächter und Raumkarte. Ohne Taupunkt-Sensor wird der Taupunkt aus Temperatur und Feuchte berechnet.",
+        "description": "Der Taupunkt wird aus Temperatur und Feuchte berechnet und je Raum als Sensor angelegt. Sind noch keine Räume eingetragen, werden passende aus deinen Bereichen vorgeschlagen.",
         "data": {
           "rooms": "Räume"
         }
       },
       "rooms_text": {
         "title": "Räume als Text einfügen",
-        "description": "Liste im YAML-Format. Je Raum name und taupunkt oder temperatur und feuchte, dazu wahlweise etage.",
+        "description": "Liste im YAML-Format. Je Raum name, temperatur und feuchte, dazu wahlweise etage.",
         "data": {
           "rooms": "Räume"
         }
@@ -248,6 +248,14 @@
       }
     },
     "sensor": {
+      "rooms_dew_point": {
+        "name": "{room} Taupunkt",
+        "state_attributes": {
+          "reserve": {
+            "name": "Abstand zum Vorlauf (K)"
+          }
+        }
+      },
       "water_current": {
         "name": "Warmwasser Ist"
       },
@@ -638,7 +646,7 @@
           "name": "Luftfeuchte"
         },
         "taupunkt": {
-          "name": "Taupunkt"
+          "name": "Eigener Taupunkt-Sensor (nur als Ersatz)"
         }
       }
     }

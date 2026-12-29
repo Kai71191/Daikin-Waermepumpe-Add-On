@@ -26,11 +26,13 @@ from .const import (
     EFFICIENCY,
     HEATER,
     LOCK,
+    ROOMS,
     WATER,
 )
 from .efficiency import KINDS, PERIODS, EfficiencyMeter
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
+from .rooms import DEW_POINT, NAME, unique_id
 
 WATER_RESULTS = [
     "started",
@@ -279,6 +281,7 @@ async def async_setup_entry(
 ) -> None:
     """Entitäten anlegen."""
     manager = entry.runtime_data
+    async_add_entities(RoomDewPoint(manager, room) for room in manager.rooms.rooms)
     async_add_entities(
         AddonSensor(manager, description)
         for description in SENSORS
@@ -314,3 +317,29 @@ class AddonSensor(AddonEntity, SensorEntity):
         """Beginn des Zählzeitraums."""
         reset = self.entity_description.reset
         return reset() if reset else None
+
+
+class RoomDewPoint(AddonEntity, SensorEntity):
+    """Taupunkt eines Raums, berechnet aus Temperatur und Feuchte."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, manager: AddonManager, room: dict[str, Any]) -> None:
+        """Initialisieren."""
+        super().__init__(manager, ROOMS, "dew_point")
+        self._attr_unique_id = unique_id(room)
+        self._attr_translation_placeholders = {"room": room[NAME]}
+        self._room = room
+
+    @property
+    def native_value(self) -> float | None:
+        """Taupunkt."""
+        return self.manager.rooms.values(self._room)[DEW_POINT]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Abstand zum Vorlauf."""
+        return {"reserve": self.manager.rooms.reserve(self._room)}

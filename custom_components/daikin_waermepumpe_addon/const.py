@@ -59,6 +59,8 @@ COMPRESSOR = "compressor"
 LOCK = "lock"
 COOLING = "cooling"
 EFFICIENCY = "efficiency"
+# Gerät ohne Einstellungen, je Raum ein Taupunkt
+ROOMS = "rooms"
 REQUIRED = {
     WATER: (CONF_WATER_TEMP, CONF_WATER_TARGET, CONF_WATER_BUTTON),
     HEATER: (CONF_HEATER, CONF_WATER_TEMP, CONF_GRID),
@@ -74,6 +76,7 @@ DEVICE_NAMES = {
     LOCK: "WP Sperre",
     COOLING: "Kühlbetrieb",
     EFFICIENCY: "Arbeitszahl",
+    ROOMS: "Räume",
 }
 
 # Schlüssel für die Übersetzung, in der Reihenfolge des Jahres

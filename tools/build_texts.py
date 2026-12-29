@@ -142,6 +142,13 @@ R = [
     ("time", "water_to", "mdi:clock-end", "Nachladen spätestens", "Reheat not after"),
     (
         "sensor",
+        "rooms_dew_point",
+        "mdi:water-thermometer-outline",
+        "{room} Taupunkt",
+        "{room} dew point",
+    ),
+    (
+        "sensor",
         "water_current",
         "mdi:thermometer-water",
         "Warmwasser Ist",
@@ -634,16 +641,16 @@ def texts(de):
                 "entities": step("Entitäten zuordnen" if de else "Assign entities"),
                 "rooms": {
                     "title": "Räume bearbeiten" if de else "Edit rooms",
-                    "description": "Für Taupunktwächter und Raumkarte. Ohne Taupunkt-Sensor wird der Taupunkt aus Temperatur und Feuchte berechnet."
+                    "description": "Der Taupunkt wird aus Temperatur und Feuchte berechnet und je Raum als Sensor angelegt. Sind noch keine Räume eingetragen, werden passende aus deinen Bereichen vorgeschlagen."
                     if de
-                    else "For the dew point guard and the room card. Without a dew point sensor, the dew point is calculated from temperature and humidity.",
+                    else "The dew point is calculated from temperature and humidity and added as a sensor for each room. If there are no rooms yet, matching ones from your areas are suggested.",
                     "data": {"rooms": "Räume" if de else "Rooms"},
                 },
                 "rooms_text": {
                     "title": "Räume als Text einfügen" if de else "Paste rooms as text",
-                    "description": "Liste im YAML-Format. Je Raum name und taupunkt oder temperatur und feuchte, dazu wahlweise etage."
+                    "description": "Liste im YAML-Format. Je Raum name, temperatur und feuchte, dazu wahlweise etage."
                     if de
-                    else "List in YAML format. For each room name and taupunkt (dew point) or temperatur and feuchte (humidity), optionally etage (floor).",
+                    else "List in YAML format. For each room name, temperatur and feuchte (humidity), optionally etage (floor).",
                     "data": {"rooms": "Räume" if de else "Rooms"},
                 },
             },
@@ -656,7 +663,11 @@ def texts(de):
                     "etage": {"name": "Etage" if de else "Floor"},
                     "temperatur": {"name": "Temperatur" if de else "Temperature"},
                     "feuchte": {"name": "Luftfeuchte" if de else "Humidity"},
-                    "taupunkt": {"name": "Taupunkt" if de else "Dew point"},
+                    "taupunkt": {
+                        "name": "Eigener Taupunkt-Sensor (nur als Ersatz)"
+                        if de
+                        else "Own dew point sensor (fallback only)"
+                    },
                 }
             }
         },
@@ -687,6 +698,9 @@ def texts(de):
             value["state_attributes"] = {
                 k: {"name": v[0 if de else 1]} for k, v in names.items()
             }
+    ent["sensor"]["rooms_dew_point"]["state_attributes"] = {
+        "reserve": {"name": "Abstand zum Vorlauf (K)" if de else "Distance to flow (K)"}
+    }
     ent["sensor"]["cooling_reserve"]["state_attributes"] = {
         "vorlauf": {"name": "Vorlauf" if de else "Flow temperature"},
         "taupunkt": {"name": "Höchster Taupunkt" if de else "Highest dew point"},
