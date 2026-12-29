@@ -2,13 +2,15 @@
 
 Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant eingebunden ist. Getestet mit Home Assistant 2026.10.4.
 
-![Die fünf Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
+![Die Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
 
 - **Warmwasser nachladen:** lädt zum wärmsten Zeitpunkt des Tages nach, wenn das Wasser zu weit unter Soll liegt
 - **Heizstab Automatik:** heizt in einem wählbaren Zeitraum des Jahres mit PV-Überschuss
 - **Takterkennung:** zählt die Verdichterstarts und meldet Takten
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
-- **Kühlbetrieb:** kühlt an heißen Tagen
+- **Kühlbetrieb:** kühlt an heißen Tagen und stoppt, bevor Kondenswasser entsteht
+- **Arbeitszahl:** Verhältnis von Wärme zu Strom je Tag, Monat und Jahr, getrennt nach Heizen, Warmwasser und Kühlen
+- **Raumkarte:** Temperatur, Feuchte und Taupunktreserve aller Räume fürs Dashboard
 
 Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
 
@@ -34,7 +36,7 @@ Eigene Automationen für Heizstab, Sperre, Kühlen, Nachladen und Takten vorher 
 
 ## Bedienung
 
-**Einstellungen > Geräte & Dienste > Daikin Wärmepumpe Add-On** öffnen und eines der fünf Geräte antippen. Änderungen gelten sofort. Die zugeordneten Entitäten, zum Beispiel den Schalter des Heizstabs, änderst du über das Zahnrad. Nach einem Update sind dort neue Felder vorausgefüllt, wenn die passende Entität erkannt wird. Mit „OK“ übernehmen.
+**Einstellungen > Geräte & Dienste > Daikin Wärmepumpe Add-On** öffnen und eines der Geräte antippen. Änderungen gelten sofort. Die zugeordneten Entitäten, zum Beispiel den Schalter des Heizstabs, änderst du über das Zahnrad unter „Entitäten zuordnen“. Nach einem Update sind dort neue Felder vorausgefüllt, wenn die passende Entität erkannt wird. Mit „OK“ übernehmen.
 
 ## Warmwasser nachladen
 
@@ -121,6 +123,58 @@ Wird es heute wärmer als „Kühlen über“, stellt die Integration den Betrie
 - Steigt die Vorhersage erst nach „Kühlen von“ über den Wert, startet das Kühlen dann. Sinkt sie wieder, läuft es bis „Kühlen bis“ weiter.
 - Wählst du während der Kühlzeit von Hand einen anderen Modus, bleibt er. Am nächsten Tag kühlt die Automatik wieder.
 - Zurückgestellt wird nur, wenn die Wärmepumpe zu „Kühlen bis“ wirklich kühlt. An allen anderen Tagen bleibt der Modus unverändert.
+
+### Taupunktwächter
+
+Vergleicht den Vorlauf mit dem höchsten Taupunkt aller Räume. Der Abstand ist die Taupunktreserve. Dafür müssen „Vorlauf“ und mindestens ein Raum zugeordnet sein.
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Taupunktwächter | Ein | Schaltet nur den Wächter ein oder aus |
+| Stopp unter Reserve | 1 K | Liegt die Reserve 3 Minuten darunter, stellt die Integration auf „Modus danach“. Unter 0 K sofort |
+| Weiter ab Reserve | 2 K | So viel Abstand braucht es zum Starten und zum Weiterkühlen |
+| Meldung bei Stopp | Ein | Geht an dieselben Ziele wie die Takt-Meldung |
+
+- Er wirkt auch, wenn du das Kühlen von Hand einschaltest oder „Aktiv“ ausgeschaltet ist.
+- Nach einem Stopp vergehen mindestens 30 Minuten. Weiter gekühlt wird nur, wenn der Taupunkt gefallen ist: Verglichen wird mit dem Vorlauf beim Stopp, weil sich stehendes Wasser von selbst erwärmt.
+- Fehlen Vorlauf oder alle Taupunkte 10 Minuten lang, wird ebenfalls gestoppt.
+- Ein einzelner Raum ohne Daten wird übergangen und in der Raumkarte angezeigt. Dieser Raum ist dann nicht geschützt.
+
+## Räume und Raumkarte
+
+Räume legst du über das Zahnrad an, einzeln unter „Räume bearbeiten“ oder alle auf einmal unter „Räume als Text einfügen“:
+
+```yaml
+- name: Bad
+  etage: Obergeschoss
+  temperatur: sensor.bad_temperatur
+  feuchte: sensor.bad_luftfeuchtigkeit
+  taupunkt: sensor.bad_taupunkt   # optional, wird sonst berechnet
+```
+
+Fürs Dashboard:
+
+```yaml
+type: custom:daikin-raumklima-card
+titel: Räume          # optional
+etage: Obergeschoss   # optional, zeigt nur diese Etage
+status: true          # Lage und Vorlauf oben
+raeume: true          # Liste der Räume
+legende: true         # Erklärung zum Balken
+```
+
+![Raumkarte im Dashboard (Beispieldaten)](docs/raumklima.png)
+
+## Arbeitszahl
+
+Wärme geteilt durch Strom, summiert über Tag, Monat und Jahr. Nötig sind thermische Leistung, elektrische Leistung und der Verdichter. Mit der Betriebsart wird nach Heizen, Warmwasser und Kühlen getrennt.
+
+- Gezählt wird nur bei laufendem Verdichter. Der Strom bei stehendem Verdichter steckt in „Strommenge“, aber nicht in der Arbeitszahl.
+- „Gesamt“ umfasst alles außer Kühlen.
+- Abtauen entzieht dem Haus Wärme und wird beim Heizen abgezogen.
+- Gezählt wird ab der Installation, frühere Werte fehlen. Unter 0,1 kWh Strom zeigt der Sensor noch nichts.
+- Lücken über zwei Minuten, zum Beispiel bei einem Neustart, werden ausgelassen.
+- Den Wert des Zeitraums davor findest du in den Attributen.
 
 ## Entfernen
 

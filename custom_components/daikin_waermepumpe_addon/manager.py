@@ -1,4 +1,4 @@
-"""Herzstück: hält die Einstellungen und stößt die fünf Bereiche an.
+"""Herzstück: hält die Einstellungen und stößt die einzelnen Bereiche an.
 
 Alle zehn Sekunden und bei jeder wichtigen Zustandsänderung prüft jeder Bereich
 seinen Soll-Zustand neu. Verpasste Schaltungen (Neustart, Gerät nicht
@@ -27,6 +27,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_entity_registry_updated_event,
     async_track_state_change_event,
@@ -41,28 +42,36 @@ from .const import (
     COMPRESSOR,
     CONF_COMPRESSOR,
     CONF_CONTACT,
+    CONF_ELECTRIC,
     CONF_GRID,
     CONF_HEATER,
     CONF_MODE,
     CONF_NOTIFY,
+    CONF_OPERATION,
+    CONF_ROOMS,
+    CONF_THERMAL,
     CONF_WATER_BUTTON,
     CONF_WATER_TARGET,
     COOLING,
     DOMAIN,
+    EFFICIENCY,
     ENTITY_KEYS,
     HEATER,
     LOCK,
     LOGGER,
     REQUIRED,
     SCHEMAS,
+    SIGNAL_UPDATE,
     WATER,
     merged,
     validate,
 )
 from .cooling import CoolingControl
+from .efficiency import EfficiencyMeter
 from .heater import HeaterControl
 from .lock import LockControl
 from .notifier import async_notify
+from .rooms import Rooms
 from .water import WaterControl
 
 SAVE_DELAY = 2
@@ -72,7 +81,7 @@ type AddonConfigEntry = ConfigEntry[AddonManager]
 
 
 class AddonManager:
-    """Verwaltet Warmwasser, Heizstab, Verdichter, Sperre und Kühlen."""
+    """Verwaltet alle Funktionen und die Räume."""
 
     def __init__(self, hass: HomeAssistant, entry: AddonConfigEntry) -> None:
         """Initialisieren."""
@@ -88,6 +97,8 @@ class AddonManager:
         self.compressor = CompressorWatch(self)
         self.lock = LockControl(self)
         self.cooling = CoolingControl(self)
+        self.efficiency = EfficiencyMeter(self)
+        self.rooms = Rooms(self, list(entry.options.get(CONF_ROOMS) or []))
         # Der Heizstab zuerst: Das Nachladen richtet sich danach, ob er läuft.
         self._parts = {
             HEATER: self.heater,
@@ -95,6 +106,7 @@ class AddonManager:
             COMPRESSOR: self.compressor,
             LOCK: self.lock,
             COOLING: self.cooling,
+            EFFICIENCY: self.efficiency,
         }
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         self._busy = asyncio.Lock()
@@ -118,6 +130,7 @@ class AddonManager:
             part.load(data.get(area) or {})
 
         chosen = {eid for eid in self.entities.values() if eid}
+        chosen |= self.rooms.entity_ids
         if chosen:
             self._unsub += [
                 async_track_state_change_event(self.hass, chosen, self._state_changed),
@@ -218,6 +231,15 @@ class AddonManager:
             self.compressor.changed(after, now)
         if eid == self.entities[CONF_HEATER]:
             self.heater.switched(before, after, now)
+        if self.ready(EFFICIENCY) and eid in (
+            self.entities[CONF_THERMAL],
+            self.entities[CONF_ELECTRIC],
+            self.entities[CONF_COMPRESSOR],
+            self.entities[CONF_OPERATION],
+        ):
+            self.efficiency.sample(now)
+        if eid in (self.entities[CONF_THERMAL], self.entities[CONF_ELECTRIC]):
+            return
         if eid == self.entities[CONF_GRID]:
             # Kommt oft im Sekundentakt: nur merken, geprüft wird im Zeittakt.
             self.heater.mark(now)
@@ -234,6 +256,11 @@ class AddonManager:
             key: new if value == old else value
             for key, value in self.entry.options.items()
         }
+        if rooms := options.get(CONF_ROOMS):
+            options[CONF_ROOMS] = [
+                {key: new if value == old else value for key, value in room.items()}
+                for room in rooms
+            ]
         self.hass.config_entries.async_update_entry(self.entry, options=options)
 
     # ------------------------------------------------------------- Prüfungen
@@ -261,6 +288,7 @@ class AddonManager:
         if snapshot == self._shown:
             return
         self._shown = snapshot
+        async_dispatcher_send(self.hass, SIGNAL_UPDATE, self)
         for listener in list(self._listeners):
             listener()
 
@@ -275,11 +303,24 @@ class AddonManager:
         now = dt_util.utcnow()
         return {
             "settings": deepcopy(self.settings),
+            "rooms": self.rooms.snapshot() if self.rooms.rooms else None,
             **{
                 area: part.snapshot(now)
                 for area, part in self._parts.items()
                 if self.ready(area)
             },
+        }
+
+    def room_data(self) -> dict[str, Any]:
+        """Räume und Lage für die Karte."""
+        cooling, halt = self.settings[COOLING], self.cooling.halt
+        return {
+            **self.rooms.snapshot(),
+            "stop": cooling["reserve_stop"],
+            "start": cooling["reserve_start"],
+            "guard": self.ready(COOLING) and self.cooling.guarded,
+            "cooling": self.ready(COOLING) and self.cooling.active,
+            "halted": halt["code"] if halt else None,
         }
 
     # --------------------------------------------------------------- Zugriff
@@ -295,8 +336,11 @@ class AddonManager:
         return {STATE_ON: True, STATE_OFF: False}.get(self.state(key) or "")
 
     def number(self, key: str) -> float | None:
+        """Zahlenwert einer zugeordneten Entität."""
+        return self.value(self.entities[key])
+
+    def value(self, eid: str | None) -> float | None:
         """Zahlenwert; Leistung in kW wird in Watt umgerechnet."""
-        eid = self.entities[key]
         state = self.hass.states.get(eid) if eid else None
         if state is None:
             return None

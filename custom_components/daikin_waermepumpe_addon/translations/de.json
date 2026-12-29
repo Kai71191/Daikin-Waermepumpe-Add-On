@@ -23,6 +23,10 @@
           "contact": "Kontakt Raumthermostat",
           "mode": "Betriebsmodus",
           "day_temp": "Temperatur heute",
+          "flow": "Vorlauf",
+          "thermal": "Thermische Leistung",
+          "electric": "Elektrische Leistung",
+          "operation": "Betriebsart",
           "notify": "Benachrichtigung an"
         },
         "data_description": {
@@ -38,6 +42,10 @@
           "contact": "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
           "mode": "Auswahl der Wärmepumpe mit dem Modus „cooling“. Für den Kühlbetrieb.",
           "day_temp": "Vorhergesagte Höchsttemperatur des Tages. Für den Kühlbetrieb.",
+          "flow": "Vorlauftemperatur für den Taupunktwächter.",
+          "thermal": "Für die Arbeitszahl. Beim Kühlen darf der Wert negativ sein.",
+          "electric": "Stromaufnahme der Wärmepumpe. Für die Arbeitszahl.",
+          "operation": "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }
       }
@@ -45,10 +53,19 @@
   },
   "options": {
     "error": {
-      "incomplete": "Keine Funktion ist vollständig. Nötig sind zum Beispiel Verdichter oder Kontakt Raumthermostat."
+      "incomplete": "Keine Funktion ist vollständig. Nötig sind zum Beispiel Verdichter oder Kontakt Raumthermostat.",
+      "rooms": "{reason}"
     },
     "step": {
       "init": {
+        "title": "Daikin Wärmepumpe Add-On",
+        "menu_options": {
+          "entities": "Entitäten zuordnen",
+          "rooms": "Räume bearbeiten",
+          "rooms_text": "Räume als Text einfügen"
+        }
+      },
+      "entities": {
         "title": "Entitäten zuordnen",
         "description": "Jede Funktion braucht nur ihre eigenen Entitäten. Nicht benötigte Felder bleiben leer.",
         "data": {
@@ -64,6 +81,10 @@
           "contact": "Kontakt Raumthermostat",
           "mode": "Betriebsmodus",
           "day_temp": "Temperatur heute",
+          "flow": "Vorlauf",
+          "thermal": "Thermische Leistung",
+          "electric": "Elektrische Leistung",
+          "operation": "Betriebsart",
           "notify": "Benachrichtigung an"
         },
         "data_description": {
@@ -79,7 +100,25 @@
           "contact": "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
           "mode": "Auswahl der Wärmepumpe mit dem Modus „cooling“. Für den Kühlbetrieb.",
           "day_temp": "Vorhergesagte Höchsttemperatur des Tages. Für den Kühlbetrieb.",
+          "flow": "Vorlauftemperatur für den Taupunktwächter.",
+          "thermal": "Für die Arbeitszahl. Beim Kühlen darf der Wert negativ sein.",
+          "electric": "Stromaufnahme der Wärmepumpe. Für die Arbeitszahl.",
+          "operation": "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
+        }
+      },
+      "rooms": {
+        "title": "Räume bearbeiten",
+        "description": "Für Taupunktwächter und Raumkarte. Ohne Taupunkt-Sensor wird der Taupunkt aus Temperatur und Feuchte berechnet.",
+        "data": {
+          "rooms": "Räume"
+        }
+      },
+      "rooms_text": {
+        "title": "Räume als Text einfügen",
+        "description": "Liste im YAML-Format. Je Raum name und taupunkt oder temperatur und feuchte, dazu wahlweise etage.",
+        "data": {
+          "rooms": "Räume"
         }
       }
     }
@@ -117,6 +156,15 @@
         "name": "Zeitsteuerung"
       },
       "cooling_enabled": {
+        "name": "Aktiv"
+      },
+      "cooling_guard": {
+        "name": "Taupunktwächter"
+      },
+      "cooling_notify": {
+        "name": "Meldung bei Stopp"
+      },
+      "efficiency_enabled": {
         "name": "Aktiv"
       }
     },
@@ -171,6 +219,12 @@
       },
       "cooling_above": {
         "name": "Kühlen über"
+      },
+      "cooling_reserve_stop": {
+        "name": "Stopp unter Reserve"
+      },
+      "cooling_reserve_start": {
+        "name": "Weiter ab Reserve"
       }
     },
     "time": {
@@ -268,6 +322,8 @@
         "state": {
           "cooling": "Kühlt",
           "cool": "Nicht nötig, nicht warm genug",
+          "dew": "Taupunkt zu hoch",
+          "unknown": "Taupunkt unbekannt",
           "outside": "Außerhalb der Kühlzeit",
           "manual": "Von Hand beendet, morgen wieder",
           "disabled": "Ausgeschaltet",
@@ -278,6 +334,222 @@
       },
       "cooling_day_temp": {
         "name": "Temperatur heute"
+      },
+      "cooling_reserve": {
+        "name": "Taupunktreserve",
+        "state_attributes": {
+          "vorlauf": {
+            "name": "Vorlauf"
+          },
+          "taupunkt": {
+            "name": "Höchster Taupunkt"
+          },
+          "ohne_daten": {
+            "name": "Räume ohne Daten"
+          }
+        }
+      },
+      "cooling_room": {
+        "name": "Kritischster Raum"
+      },
+      "efficiency_now": {
+        "name": "Aktuell"
+      },
+      "efficiency_kind": {
+        "name": "Zählt gerade als",
+        "state": {
+          "heat": "Heizen",
+          "water": "Warmwasser",
+          "cool": "Kühlen",
+          "other": "Sonstiges",
+          "idle": "Verdichter aus"
+        }
+      },
+      "efficiency_total_day": {
+        "name": "Gesamt heute",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_total_month": {
+        "name": "Gesamt Monat",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_total_year": {
+        "name": "Gesamt Jahr",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_heat_day": {
+        "name": "Heizen heute",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_heat_month": {
+        "name": "Heizen Monat",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_heat_year": {
+        "name": "Heizen Jahr",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_water_day": {
+        "name": "Warmwasser heute",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_water_month": {
+        "name": "Warmwasser Monat",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_water_year": {
+        "name": "Warmwasser Jahr",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_cool_day": {
+        "name": "Kühlen heute",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_cool_month": {
+        "name": "Kühlen Monat",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_cool_year": {
+        "name": "Kühlen Jahr",
+        "state_attributes": {
+          "waerme_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "strom_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "vorheriger_zeitraum": {
+            "name": "Zeitraum davor"
+          }
+        }
+      },
+      "efficiency_thermal_day": {
+        "name": "Wärmemenge heute"
+      },
+      "efficiency_thermal_month": {
+        "name": "Wärmemenge Monat"
+      },
+      "efficiency_thermal_year": {
+        "name": "Wärmemenge Jahr"
+      },
+      "efficiency_electric_day": {
+        "name": "Strommenge heute"
+      },
+      "efficiency_electric_month": {
+        "name": "Strommenge Monat"
+      },
+      "efficiency_electric_year": {
+        "name": "Strommenge Jahr"
       }
     },
     "select": {
@@ -344,6 +616,27 @@
     "button": {
       "compressor_test": {
         "name": "Testmeldung senden"
+      }
+    }
+  },
+  "selector": {
+    "rooms": {
+      "fields": {
+        "name": {
+          "name": "Name"
+        },
+        "etage": {
+          "name": "Etage"
+        },
+        "temperatur": {
+          "name": "Temperatur"
+        },
+        "feuchte": {
+          "name": "Luftfeuchte"
+        },
+        "taupunkt": {
+          "name": "Taupunkt"
+        }
       }
     }
   }

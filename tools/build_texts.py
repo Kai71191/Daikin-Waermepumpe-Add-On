@@ -55,11 +55,27 @@ ST_EN = dict(
     sensor="Value missing",
     unavailable="Heating element unavailable",
 )
+KIND_DE = dict(
+    heat="Heizen",
+    water="Warmwasser",
+    cool="Kühlen",
+    other="Sonstiges",
+    idle="Verdichter aus",
+)
+KIND_EN = dict(
+    heat="Heating",
+    water="Hot water",
+    cool="Cooling",
+    other="Other",
+    idle="Compressor off",
+)
 MODE_DE = dict(standby="Standby", heating="Heizen", cooling="Kühlen", summer="Sommer")
 MODE_EN = dict(standby="Standby", heating="Heating", cooling="Cooling", summer="Summer")
 COOL_DE = dict(
     cooling="Kühlt",
     cool="Nicht nötig, nicht warm genug",
+    dew="Taupunkt zu hoch",
+    unknown="Taupunkt unbekannt",
     outside="Außerhalb der Kühlzeit",
     manual="Von Hand beendet, morgen wieder",
     disabled="Ausgeschaltet",
@@ -70,6 +86,8 @@ COOL_DE = dict(
 COOL_EN = dict(
     cooling="Cooling",
     cool="Not needed, not warm enough",
+    dew="Dew point too high",
+    unknown="Dew point unknown",
     outside="Outside cooling hours",
     manual="Ended by hand, again tomorrow",
     disabled="Switched off",
@@ -394,6 +412,75 @@ R = [
         "Temperatur heute",
         "Temperature today",
     ),
+    (
+        "switch",
+        "cooling_guard",
+        "mdi:water-alert-outline",
+        "Taupunktwächter",
+        "Dew point guard",
+    ),
+    (
+        "switch",
+        "cooling_notify",
+        "mdi:bell-outline",
+        "Meldung bei Stopp",
+        "Notify on stop",
+    ),
+    (
+        "number",
+        "cooling_reserve_stop",
+        "mdi:water-off-outline",
+        "Stopp unter Reserve",
+        "Stop below reserve",
+    ),
+    (
+        "number",
+        "cooling_reserve_start",
+        "mdi:water-check-outline",
+        "Weiter ab Reserve",
+        "Resume from reserve",
+    ),
+    (
+        "sensor",
+        "cooling_reserve",
+        "mdi:arrow-expand-vertical",
+        "Taupunktreserve",
+        "Dew point reserve",
+    ),
+    (
+        "sensor",
+        "cooling_room",
+        "mdi:home-alert-outline",
+        "Kritischster Raum",
+        "Most critical room",
+    ),
+    ("switch", "efficiency_enabled", "mdi:chart-line", "Aktiv", "Active"),
+    ("sensor", "efficiency_now", "mdi:speedometer", "Aktuell", "Current"),
+    (
+        "sensor",
+        "efficiency_kind",
+        "mdi:tag-outline",
+        "Zählt gerade als",
+        "Currently counted as",
+        KIND_DE,
+        KIND_EN,
+    ),
+    *[
+        ("sensor", f"efficiency_{kind}_{period}", icon, f"{de} {pde}", f"{en} {pen}")
+        for kind, icon, de, en in (
+            ("total", "mdi:sigma", "Gesamt", "Total"),
+            ("heat", "mdi:radiator", "Heizen", "Heating"),
+            ("water", "mdi:water-boiler", "Warmwasser", "Hot water"),
+            ("cool", "mdi:snowflake", "Kühlen", "Cooling"),
+            ("thermal", "mdi:fire", "Wärmemenge", "Heat"),
+            ("electric", "mdi:lightning-bolt", "Strommenge", "Electricity"),
+        )
+        for period, pde, pen in (
+            ("day", "heute", "today"),
+            ("month", "Monat", "month"),
+            ("year", "Jahr", "year"),
+        )
+    ],
 ]
 F_DE = {
     "water_temp": ("Warmwasser Ist", "Aktuelle Temperatur im Speicher."),
@@ -426,6 +513,19 @@ F_DE = {
         "Temperatur heute",
         "Vorhergesagte Höchsttemperatur des Tages. Für den Kühlbetrieb.",
     ),
+    "flow": ("Vorlauf", "Vorlauftemperatur für den Taupunktwächter."),
+    "thermal": (
+        "Thermische Leistung",
+        "Für die Arbeitszahl. Beim Kühlen darf der Wert negativ sein.",
+    ),
+    "electric": (
+        "Elektrische Leistung",
+        "Stromaufnahme der Wärmepumpe. Für die Arbeitszahl.",
+    ),
+    "operation": (
+        "Betriebsart",
+        "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
+    ),
     "notify": (
         "Benachrichtigung an",
         "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant.",
@@ -456,6 +556,19 @@ F_EN = {
         'Heat pump selection with the mode "cooling". For cooling.',
     ),
     "day_temp": ("Today's temperature", "Forecast maximum of the day. For cooling."),
+    "flow": ("Flow temperature", "For the dew point guard."),
+    "thermal": (
+        "Thermal power",
+        "For the performance factor. May be negative while cooling.",
+    ),
+    "electric": (
+        "Electrical power",
+        "Power draw of the heat pump. For the performance factor.",
+    ),
+    "operation": (
+        "Operating state",
+        "Heating, hot water or cooling. Splits the performance factor.",
+    ),
     "notify": (
         "Notify",
         "For the short-cycling alert. Without a selection it appears in Home Assistant.",
@@ -499,10 +612,47 @@ def texts(de):
             "step": {"user": step("Entitäten zuordnen" if de else "Assign entities")},
         },
         "options": {
-            "error": err,
-            "step": {"init": step("Entitäten zuordnen" if de else "Assign entities")},
+            "error": {**err, "rooms": "{reason}"},
+            "step": {
+                "init": {
+                    "title": "Daikin Wärmepumpe Add-On",
+                    "menu_options": {
+                        "entities": "Entitäten zuordnen" if de else "Assign entities",
+                        "rooms": "Räume bearbeiten" if de else "Edit rooms",
+                        "rooms_text": "Räume als Text einfügen"
+                        if de
+                        else "Paste rooms as text",
+                    },
+                },
+                "entities": step("Entitäten zuordnen" if de else "Assign entities"),
+                "rooms": {
+                    "title": "Räume bearbeiten" if de else "Edit rooms",
+                    "description": "Für Taupunktwächter und Raumkarte. Ohne Taupunkt-Sensor wird der Taupunkt aus Temperatur und Feuchte berechnet."
+                    if de
+                    else "For the dew point guard and the room card. Without a dew point sensor, the dew point is calculated from temperature and humidity.",
+                    "data": {"rooms": "Räume" if de else "Rooms"},
+                },
+                "rooms_text": {
+                    "title": "Räume als Text einfügen" if de else "Paste rooms as text",
+                    "description": "Liste im YAML-Format. Je Raum name und taupunkt oder temperatur und feuchte, dazu wahlweise etage."
+                    if de
+                    else "List in YAML format. For each room name and taupunkt (dew point) or temperatur and feuchte (humidity), optionally etage (floor).",
+                    "data": {"rooms": "Räume" if de else "Rooms"},
+                },
+            },
         },
         "entity": ent,
+        "selector": {
+            "rooms": {
+                "fields": {
+                    "name": {"name": "Name"},
+                    "etage": {"name": "Etage" if de else "Floor"},
+                    "temperatur": {"name": "Temperatur" if de else "Temperature"},
+                    "feuchte": {"name": "Luftfeuchte" if de else "Humidity"},
+                    "taupunkt": {"name": "Taupunkt" if de else "Dew point"},
+                }
+            }
+        },
     }
     attr = {
         "geprueft": {"name": "Geprüft" if de else "Checked"},
@@ -512,6 +662,28 @@ def texts(de):
     ent["sensor"]["water_result"]["state_attributes"] = attr
     ent["sensor"]["heater_status"]["state_attributes"] = {
         "pause_bis": {"name": "Pause bis" if de else "Paused until"}
+    }
+    names = {
+        "waerme_kwh": ("Wärme (kWh)", "Heat (kWh)"),
+        "strom_kwh": ("Strom (kWh)", "Electricity (kWh)"),
+        "vorheriger_zeitraum": ("Zeitraum davor", "Previous period"),
+    }
+    for key, value in ent["sensor"].items():
+        if key.startswith(
+            (
+                "efficiency_total",
+                "efficiency_heat",
+                "efficiency_water",
+                "efficiency_cool",
+            )
+        ):
+            value["state_attributes"] = {
+                k: {"name": v[0 if de else 1]} for k, v in names.items()
+            }
+    ent["sensor"]["cooling_reserve"]["state_attributes"] = {
+        "vorlauf": {"name": "Vorlauf" if de else "Flow temperature"},
+        "taupunkt": {"name": "Höchster Taupunkt" if de else "Highest dew point"},
+        "ohne_daten": {"name": "Räume ohne Daten" if de else "Rooms without data"},
     }
     return out
 

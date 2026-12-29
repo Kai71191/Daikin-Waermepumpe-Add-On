@@ -29,6 +29,14 @@ OPTIONS = {
     "contact": "input_boolean.kontakt",
     "mode": "input_select.modus",
     "day_temp": "sensor.heute",
+    "flow": "sensor.vorlauf",
+    "thermal": "sensor.waerme",
+    "electric": "sensor.strom",
+    "operation": "sensor.betriebsart",
+    "rooms": [
+        {"name": "Bad", "etage": "Obergeschoss", "taupunkt": "sensor.bad_tp"},
+        {"name": "Flur", "etage": "Erdgeschoss", "temperatur": "sensor.flur_t", "feuchte": "sensor.flur_f"},
+    ],
     "notify": ["service:mobile_app_kai"],
 }
 
@@ -63,6 +71,7 @@ class Plant:
         await hass.config.async_set_time_zone("Europe/Berlin")
         hass.config.language = "de"
         assert await async_setup_component(hass, "homeassistant", {})
+        assert await async_setup_component(hass, "http", {})
         assert await async_setup_component(hass, "input_boolean", {
             "input_boolean": {k: {} for k in ("heizstab", "verdichter", "kontakt")}})
         assert await async_setup_component(hass, "input_number", {
@@ -70,7 +79,9 @@ class Plant:
         assert await async_setup_component(hass, "input_select", {
             "input_select": {"modus": {"options": ["standby", "heating", "cooling", "summer"], "initial": "heating"}}})
         hass.states.async_set("input_button.ww_start", "unknown")
-        self.set(ww_ist=50, netz=300, akku=80, aussen=8, heute=20)
+        self.set(ww_ist=50, netz=300, akku=80, aussen=8, heute=20,
+                 vorlauf=22, waerme=0, strom=0, betriebsart="Bereitschaft",
+                 bad_tp=12, flur_t=22, flur_f=50)
 
         async def press(call):
             if not self.press_ok:

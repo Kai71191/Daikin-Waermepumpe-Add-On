@@ -9,11 +9,16 @@
     "@Kai71191"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/Kai71191/Daikin-Waermepumpe-Add-On",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/Kai71191/Daikin-Waermepumpe-Add-On/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

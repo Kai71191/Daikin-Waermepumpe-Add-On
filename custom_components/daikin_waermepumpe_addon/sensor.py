@@ -13,12 +13,13 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfTemperature
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import COMPRESSOR, CONF_DAY_TEMP, COOLING, HEATER, LOCK, WATER
+from .const import COMPRESSOR, CONF_DAY_TEMP, COOLING, EFFICIENCY, HEATER, LOCK, WATER
+from .efficiency import KINDS, PERIODS, EfficiencyMeter
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
 
@@ -46,9 +47,12 @@ HEATER_STATES = [
     "unavailable",
 ]
 
+EFFICIENCY_KINDS = ["heat", "water", "cool", "other", "idle"]
 COOLING_STATES = [
     "cooling",
     "cool",
+    "dew",
+    "unknown",
     "outside",
     "manual",
     "disabled",
@@ -65,6 +69,9 @@ class AddonSensorDescription(SensorEntityDescription):
     area: str
     value: Callable[[AddonManager, datetime], Any]
     extra: Callable[[AddonManager], dict[str, Any] | None] = lambda _: None
+    # Nur mit zugeordneten Räumen
+    rooms: bool = False
+    reset: Callable[[], datetime] | None = None
 
 
 def _parsed(text: str | None) -> datetime | None:
@@ -81,6 +88,52 @@ def _heater_extra(manager: AddonManager) -> dict[str, Any] | None:
     if not manager.heater.paused_until:
         return None
     return {"pause_bis": manager.heater.paused_until.isoformat()}
+
+
+def _dew_extra(manager: AddonManager) -> dict[str, Any] | None:
+    state = manager.rooms.state()
+    return {
+        "vorlauf": state.flow,
+        "taupunkt": state.highest,
+        "ohne_daten": list(state.missing),
+    }
+
+
+def _factor(kind: str, period: str) -> AddonSensorDescription:
+    """Arbeitszahl mit den Mengen, aus denen sie entsteht."""
+
+    def extra(manager: AddonManager) -> dict[str, Any]:
+        thermal, electric = manager.efficiency.sums(kind, period)
+        return {
+            "waerme_kwh": round(thermal, 1),
+            "strom_kwh": round(electric, 1),
+            "vorheriger_zeitraum": manager.efficiency.factor(kind, period, True),
+        }
+
+    return AddonSensorDescription(
+        area=EFFICIENCY,
+        key=f"{kind}_{period}",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value=lambda m, _: m.efficiency.factor(kind, period),
+        extra=extra,
+    )
+
+
+def _energy(key: str, period: str) -> AddonSensorDescription:
+    index = 0 if key == "thermal" else 1
+    return AddonSensorDescription(
+        area=EFFICIENCY,
+        key=f"{key}_{period}",
+        device_class=SensorDeviceClass.ENERGY,
+        # Abtauen zieht Wärme ab, die Summe kann also kurz sinken
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value=lambda m, _: round(m.efficiency.energy(index, period), 2),
+        reset=lambda: EfficiencyMeter.start_of(period),
+    )
 
 
 SENSORS = (
@@ -154,6 +207,39 @@ SENSORS = (
         value=lambda m, _: m.number(CONF_DAY_TEMP),
     ),
     AddonSensorDescription(
+        area=COOLING,
+        key="reserve",
+        rooms=True,
+        native_unit_of_measurement=UnitOfTemperature.KELVIN,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value=lambda m, _: m.rooms.state().reserve,
+        extra=_dew_extra,
+    ),
+    AddonSensorDescription(
+        area=COOLING,
+        key="room",
+        rooms=True,
+        value=lambda m, _: m.rooms.state().room,
+    ),
+    AddonSensorDescription(
+        area=EFFICIENCY,
+        key="now",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value=lambda m, _: m.efficiency.current,
+    ),
+    AddonSensorDescription(
+        area=EFFICIENCY,
+        key="kind",
+        device_class=SensorDeviceClass.ENUM,
+        options=EFFICIENCY_KINDS,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value=lambda m, _: m.efficiency.kind,
+    ),
+    *(_factor(kind, period) for kind in KINDS for period in PERIODS),
+    *(_energy(key, period) for key in ("thermal", "electric") for period in PERIODS),
+    AddonSensorDescription(
         area=LOCK,
         key="next_lock",
         device_class=SensorDeviceClass.TIMESTAMP,
@@ -179,6 +265,7 @@ async def async_setup_entry(
         AddonSensor(manager, description)
         for description in SENSORS
         if manager.ready(description.area)
+        and (manager.rooms.ready or not description.rooms)
     )
 
 
@@ -203,3 +290,9 @@ class AddonSensor(AddonEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Zusätzliche Angaben."""
         return self.entity_description.extra(self.manager)
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Beginn des Zählzeitraums."""
+        reset = self.entity_description.reset
+        return reset() if reset else None

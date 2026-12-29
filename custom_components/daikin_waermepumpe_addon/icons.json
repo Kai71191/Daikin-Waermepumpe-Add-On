@@ -33,6 +33,15 @@
       },
       "cooling_enabled": {
         "default": "mdi:snowflake"
+      },
+      "cooling_guard": {
+        "default": "mdi:water-alert-outline"
+      },
+      "cooling_notify": {
+        "default": "mdi:bell-outline"
+      },
+      "efficiency_enabled": {
+        "default": "mdi:chart-line"
       }
     },
     "number": {
@@ -86,6 +95,12 @@
       },
       "cooling_above": {
         "default": "mdi:thermometer-high"
+      },
+      "cooling_reserve_stop": {
+        "default": "mdi:water-off-outline"
+      },
+      "cooling_reserve_start": {
+        "default": "mdi:water-check-outline"
       }
     },
     "time": {
@@ -144,6 +159,72 @@
       },
       "cooling_day_temp": {
         "default": "mdi:sun-thermometer-outline"
+      },
+      "cooling_reserve": {
+        "default": "mdi:arrow-expand-vertical"
+      },
+      "cooling_room": {
+        "default": "mdi:home-alert-outline"
+      },
+      "efficiency_now": {
+        "default": "mdi:speedometer"
+      },
+      "efficiency_kind": {
+        "default": "mdi:tag-outline"
+      },
+      "efficiency_total_day": {
+        "default": "mdi:sigma"
+      },
+      "efficiency_total_month": {
+        "default": "mdi:sigma"
+      },
+      "efficiency_total_year": {
+        "default": "mdi:sigma"
+      },
+      "efficiency_heat_day": {
+        "default": "mdi:radiator"
+      },
+      "efficiency_heat_month": {
+        "default": "mdi:radiator"
+      },
+      "efficiency_heat_year": {
+        "default": "mdi:radiator"
+      },
+      "efficiency_water_day": {
+        "default": "mdi:water-boiler"
+      },
+      "efficiency_water_month": {
+        "default": "mdi:water-boiler"
+      },
+      "efficiency_water_year": {
+        "default": "mdi:water-boiler"
+      },
+      "efficiency_cool_day": {
+        "default": "mdi:snowflake"
+      },
+      "efficiency_cool_month": {
+        "default": "mdi:snowflake"
+      },
+      "efficiency_cool_year": {
+        "default": "mdi:snowflake"
+      },
+      "efficiency_thermal_day": {
+        "default": "mdi:fire"
+      },
+      "efficiency_thermal_month": {
+        "default": "mdi:fire"
+      },
+      "efficiency_thermal_year": {
+        "default": "mdi:fire"
+      },
+      "efficiency_electric_day": {
+        "default": "mdi:lightning-bolt"
+      },
+      "efficiency_electric_month": {
+        "default": "mdi:lightning-bolt"
+      },
+      "efficiency_electric_year": {
+        "default": "mdi:lightning-bolt"
       }
     },
     "select": {

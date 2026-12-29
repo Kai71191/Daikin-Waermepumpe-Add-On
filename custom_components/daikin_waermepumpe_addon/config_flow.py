@@ -12,22 +12,30 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
+    ObjectSelector,
+    ObjectSelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
 )
 
 from .const import (
     CONF_COMPRESSOR,
     CONF_CONTACT,
     CONF_DAY_TEMP,
+    CONF_ELECTRIC,
+    CONF_FLOW,
     CONF_GRID,
     CONF_HEATER,
     CONF_MODE,
     CONF_NOTIFY,
+    CONF_OPERATION,
     CONF_OUTDOOR,
+    CONF_ROOMS,
     CONF_SOC,
+    CONF_THERMAL,
     CONF_WATER_BUTTON,
     CONF_WATER_TARGET,
     CONF_WATER_TEMP,
@@ -39,6 +47,7 @@ from .const import (
 )
 from .manager import AddonConfigEntry
 from .notifier import available_targets
+from .rooms import DEW_POINT, FLOOR, HUMIDITY, NAME as ROOM_NAME, TEMPERATURE, clean
 
 _DOMAINS = {
     CONF_WATER_TEMP: ["sensor", "input_number"],
@@ -53,6 +62,10 @@ _DOMAINS = {
     CONF_CONTACT: ["switch", "input_boolean"],
     CONF_MODE: ["select", "input_select"],
     CONF_DAY_TEMP: ["input_number", "sensor", "number"],
+    CONF_FLOW: ["sensor", "input_number"],
+    CONF_THERMAL: ["sensor", "input_number"],
+    CONF_ELECTRIC: ["sensor", "input_number"],
+    CONF_OPERATION: ["sensor", "select", "input_select"],
 }
 # Passt genau eine vorhandene Entität, ist sie bei der Einrichtung vorausgefüllt.
 _GUESSES = {
@@ -68,6 +81,10 @@ _GUESSES = {
     CONF_CONTACT: r"switch\.daikin_can_raumthermostat",
     CONF_MODE: r"select\.daikin_can_betriebsmodus",
     CONF_DAY_TEMP: r"input_number\.temperatur_heute",
+    CONF_FLOW: r"sensor\.daikin_can_tvbh",
+    CONF_THERMAL: r"sensor\.daikin_can_thermische_leistung",
+    CONF_ELECTRIC: r"sensor\.shelly_wp_total_active_power",
+    CONF_OPERATION: r"sensor\.daikin_can_betriebsart",
 }
 
 
@@ -146,25 +163,90 @@ class AddonConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
+_VALUE = EntitySelector(EntitySelectorConfig(domain=["sensor", "input_number"]))
+_ROOM_LIST = ObjectSelector(
+    ObjectSelectorConfig(
+        multiple=True,
+        label_field=ROOM_NAME,
+        description_field=FLOOR,
+        translation_key="rooms",
+        fields={
+            ROOM_NAME: {"required": True, "selector": TextSelector()},
+            FLOOR: {"selector": TextSelector()},
+            TEMPERATURE: {"selector": _VALUE},
+            HUMIDITY: {"selector": _VALUE},
+            DEW_POINT: {"selector": _VALUE},
+        },
+    )
+)
+
+
 class AddonOptionsFlow(OptionsFlow):
-    """Zugeordnete Entitäten ändern."""
+    """Entitäten und Räume ändern."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Auswahl anzeigen."""
+        """Bereich wählen."""
+        return self.async_show_menu(
+            step_id="init", menu_options=["entities", "rooms", "rooms_text"]
+        )
+
+    async def async_step_entities(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Zugeordnete Entitäten."""
         errors: dict[str, str] = {}
-        if user_input is not None and not (errors := _check(user_input)):
-            return self.async_create_entry(data=_complete(user_input))
         current = self.config_entry.options
+        if user_input is not None and not (errors := _check(user_input)):
+            data = _complete(user_input)
+            if rooms := current.get(CONF_ROOMS):
+                data[CONF_ROOMS] = rooms
+            return self.async_create_entry(data=data)
         # Felder, die es bei der letzten Einrichtung noch nicht gab, vorausfüllen
         guess = {k: v for k, v in _guess(self.hass).items() if k not in current}
         known = {k: v for k, v in current.items() if v is not None}
         return self.async_show_form(
-            step_id="init",
+            step_id="entities",
             data_schema=self.add_suggested_values_to_schema(
                 _schema(self.hass, list(current.get(CONF_NOTIFY, []))),
                 {**guess, **known} if user_input is None else user_input,
             ),
             errors=errors,
+        )
+
+    async def async_step_rooms(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Räume einzeln bearbeiten."""
+        return self._rooms("rooms", _ROOM_LIST, user_input)
+
+    async def async_step_rooms_text(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Alle Räume als YAML einfügen."""
+        return self._rooms("rooms_text", ObjectSelector(), user_input)
+
+    def _rooms(
+        self, step: str, field: ObjectSelector, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        current = self.config_entry.options
+        rooms = list(current.get(CONF_ROOMS) or [])
+        errors: dict[str, str] = {}
+        reason = ""
+        if user_input is not None:
+            rooms = user_input.get(CONF_ROOMS) or []
+            try:
+                return self.async_create_entry(
+                    data={**current, CONF_ROOMS: clean(rooms)}
+                )
+            except vol.Invalid as err:
+                errors["base"], reason = "rooms", str(err)
+        return self.async_show_form(
+            step_id=step,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Optional(CONF_ROOMS): field}), {CONF_ROOMS: rooms}
+            ),
+            errors=errors,
+            description_placeholders={"reason": reason},
         )

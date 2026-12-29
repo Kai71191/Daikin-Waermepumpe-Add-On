@@ -10,6 +10,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .conftest import DOMAIN, OPTIONS
 
+FORM = {k: v for k, v in OPTIONS.items() if k != "rooms"}
 ROOT = Path(__file__).parent.parent / "custom_components" / DOMAIN
 
 
@@ -21,39 +22,46 @@ async def test_flow_guesses_known_entities(hass, plant):
                 "sensor.shelly_wp_total_active_power",
                 "sensor.ms_a2_speicher_soc_system", "weather.ort",
                 "sensor.netatmo_outdoor_temperatur", "select.daikin_can_betriebsmodus",
-                "input_number.temperatur_heute"):
+                "input_number.temperatur_heute", "sensor.daikin_can_tvbh",
+                "sensor.daikin_can_thermische_leistung", "sensor.daikin_can_betriebsart"):
         hass.states.async_set(eid, "1")
     flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     guess = {str(k): k.description["suggested_value"] for k in flow["data_schema"].schema
              if k.description and "suggested_value" in k.description}
-    assert len(guess) == 12
+    assert len(guess) == 16
     assert guess["grid"] == "sensor.shellypro3em_00aabbccddee_total_active_power"
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
     assert result["errors"] == {"base": "incomplete"}
-    result = await hass.config_entries.flow.async_configure(flow["flow_id"], OPTIONS)
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], FORM)
     assert result["type"] == "create_entry" and result["title"] == "Daikin Wärmepumpe Add-On"
     await hass.async_block_till_done()
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert again["reason"] == "single_instance_allowed"
 
 
+async def options_step(hass, plant, step):
+    menu = await hass.config_entries.options.async_init(plant.entry.entry_id)
+    assert menu["type"] == "menu"
+    return await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": step})
+
+
 async def test_options_remove_function(hass, plant):
     await plant.start()
     devices = dr.async_get(hass)
     names = lambda: {d.name for d in dr.async_entries_for_config_entry(devices, plant.entry.entry_id)}
-    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "WP Sperre", "Kühlbetrieb"}
-    flow = await hass.config_entries.options.async_init(plant.entry.entry_id)
-    left = {k: v for k, v in OPTIONS.items() if k != "contact"}
+    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "WP Sperre", "Kühlbetrieb", "Arbeitszahl"}
+    flow = await options_step(hass, plant, "entities")
+    left = {k: v for k, v in FORM.items() if k != "contact"}
     await hass.config_entries.options.async_configure(flow["flow_id"], left)
     await hass.async_block_till_done()
-    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "Kühlbetrieb"}
+    assert names() == {"Warmwasser nachladen", "Heizstab Automatik", "Takterkennung", "Kühlbetrieb", "Arbeitszahl"}
     assert hass.states.get("switch.wp_sperre_zeitsteuerung") is None
 
 
 async def test_all_entities_have_texts(hass, plant):
     await plant.start()
     entries = er.async_entries_for_config_entry(er.async_get(hass), plant.entry.entry_id)
-    assert len(entries) == 52
+    assert len(entries) == 79
     icons = json.loads((ROOT / "icons.json").read_text())["entity"]
     for language in ("de", "en"):
         texts = json.loads((ROOT / "translations" / f"{language}.json").read_text())
@@ -65,7 +73,7 @@ async def test_all_entities_have_texts(hass, plant):
             for option in (entry.capabilities or {}).get("options", []):
                 assert text["state"][option]
         assert used == {(d, k) for d, v in texts["entity"].items() for k in v}
-        assert set(texts["config"]["step"]["user"]["data"]) == set(OPTIONS)
+        assert set(texts["config"]["step"]["user"]["data"]) == set(FORM)
     for entry in entries:
         assert hass.states.get(entry.entity_id).state != "unavailable", entry.entity_id
 
@@ -162,7 +170,7 @@ async def test_every_function_can_be_switched_off(hass, summer):
     await summer.start()
     for eid in ("switch.warmwasser_nachladen_nachladen_warmster_tageszeitpunkt", "switch.heizstab_automatik_aktiv",
                 "switch.takterkennung_aktiv", "switch.wp_sperre_zeitsteuerung",
-                "switch.kuhlbetrieb_aktiv"):
+                "switch.kuhlbetrieb_aktiv", "switch.arbeitszahl_aktiv"):
         await call(hass, "switch", "turn_off", eid)
         assert hass.states.get(eid).state == "off"
     await summer.set_mode("heating")
@@ -211,7 +219,7 @@ async def test_new_fields_are_filled_once(hass, plant):
     await plant.start(_without=["mode", "day_temp"])
 
     async def suggested():
-        flow = await hass.config_entries.options.async_init(plant.entry.entry_id)
+        flow = await options_step(hass, plant, "entities")
         return flow["flow_id"], {str(k): k.description["suggested_value"] for k in flow["data_schema"].schema
                                  if k.description and "suggested_value" in k.description}
 
@@ -222,3 +230,27 @@ async def test_new_fields_are_filled_once(hass, plant):
     await hass.async_block_till_done()
     _, found = await suggested()
     assert "mode" not in found and found["day_temp"] == "input_number.temperatur_heute"
+
+
+async def test_rooms_as_text_and_list(hass, plant):
+    await plant.start(_without=["rooms"])
+    assert hass.states.get("switch.kuhlbetrieb_taupunktwachter") is None
+    rooms = [{"name": "Bad", "etage": "OG", "taupunkt": "sensor.bad_tp"}]
+    flow = await options_step(hass, plant, "rooms_text")
+    result = await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": [{"name": "Bad"}]})
+    assert result["errors"] == {"base": "rooms"} and "Bad" in result["description_placeholders"]["reason"]
+    result = await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": "Unsinn"})
+    assert result["errors"] == {"base": "rooms"}
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": rooms})
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.kuhlbetrieb_taupunktwachter").state == "on"
+    flow = await options_step(hass, plant, "rooms")
+    more = [*rooms, {"name": "Flur", "etage": "", "temperatur": "sensor.flur_t", "feuchte": "sensor.flur_f"}]
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"rooms": more})
+    await hass.async_block_till_done()
+    assert [r["name"] for r in plant.entry.options["rooms"]] == ["Bad", "Flur"]
+    # Entitäten zu ändern lässt die Räume stehen
+    flow = await options_step(hass, plant, "entities")
+    await hass.config_entries.options.async_configure(flow["flow_id"], FORM)
+    await hass.async_block_till_done()
+    assert len(plant.entry.options["rooms"]) == 2

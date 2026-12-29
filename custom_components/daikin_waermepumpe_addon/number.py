@@ -23,6 +23,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import (
     COMPRESSOR,
     CONF_OUTDOOR,
+    CONF_ROOMS,
     CONF_SOC,
     CONF_WATER_TARGET,
     COOLING,
@@ -95,10 +96,18 @@ NUMBERS = (
     _whole(HEATER, "soc_min", 0, 100, PERCENTAGE, needs=CONF_SOC),
     _whole(HEATER, "soc_off", 0, 100, PERCENTAGE, needs=CONF_SOC),
     _temperature(COOLING, "above", 15, 45),
+    _difference(COOLING, "reserve_stop", 0, 10, needs=CONF_ROOMS),
+    _difference(COOLING, "reserve_start", 0.5, 15, needs=CONF_ROOMS),
     _whole(COMPRESSOR, "starts", 2, 50),
     _whole(COMPRESSOR, "minutes", 15, 1440, UnitOfTime.MINUTES, 5),
     _whole(COMPRESSOR, "pause", 1, 72, UnitOfTime.HOURS),
 )
+
+
+def _assigned(manager: AddonManager, key: str | None) -> bool:
+    if key == CONF_ROOMS:
+        return manager.rooms.ready
+    return key is None or bool(manager.entities[key])
 
 
 async def async_setup_entry(
@@ -111,8 +120,7 @@ async def async_setup_entry(
     entities: list[NumberEntity] = [
         AddonNumber(manager, description)
         for description in NUMBERS
-        if manager.ready(description.area)
-        and (description.needs is None or manager.entities[description.needs])
+        if manager.ready(description.area) and _assigned(manager, description.needs)
     ]
     if manager.ready(WATER):
         entities.append(TargetNumber(manager))

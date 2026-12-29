@@ -60,12 +60,12 @@ class ModeAfter(AddonEntity, SelectEntity):
     @property
     def options(self) -> list[str]:
         """Modi der Wärmepumpe."""
-        return self.manager.cooling.options or [self.settings["after"]]
+        return self.manager.cooling.options or [self.current_option]
 
     @property
     def current_option(self) -> str:
         """Gewählter Modus."""
-        return self.settings["after"]
+        return self.manager.cooling.after
 
     async def async_select_option(self, option: str) -> None:
         """Modus ändern."""

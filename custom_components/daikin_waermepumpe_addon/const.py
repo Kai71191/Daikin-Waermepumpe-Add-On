@@ -12,6 +12,7 @@ import voluptuous as vol
 DOMAIN = "daikin_waermepumpe_addon"
 NAME = "Daikin Wärmepumpe Add-On"
 LOGGER = logging.getLogger(__package__)
+SIGNAL_UPDATE = f"{DOMAIN}_update"
 
 # Zugeordnete Entitäten
 CONF_WATER_TEMP = "water_temp"
@@ -26,7 +27,12 @@ CONF_COMPRESSOR = "compressor"
 CONF_CONTACT = "contact"
 CONF_MODE = "mode"
 CONF_DAY_TEMP = "day_temp"
+CONF_FLOW = "flow"
+CONF_THERMAL = "thermal"
+CONF_ELECTRIC = "electric"
+CONF_OPERATION = "operation"
 CONF_NOTIFY = "notify"
+CONF_ROOMS = "rooms"
 ENTITY_KEYS = (
     CONF_WATER_TEMP,
     CONF_WATER_TARGET,
@@ -40,6 +46,10 @@ ENTITY_KEYS = (
     CONF_CONTACT,
     CONF_MODE,
     CONF_DAY_TEMP,
+    CONF_FLOW,
+    CONF_THERMAL,
+    CONF_ELECTRIC,
+    CONF_OPERATION,
 )
 
 # Bereiche (je ein Gerät) und was sie mindestens brauchen
@@ -48,12 +58,14 @@ HEATER = "heater"
 COMPRESSOR = "compressor"
 LOCK = "lock"
 COOLING = "cooling"
+EFFICIENCY = "efficiency"
 REQUIRED = {
     WATER: (CONF_WATER_TEMP, CONF_WATER_TARGET, CONF_WATER_BUTTON),
     HEATER: (CONF_HEATER, CONF_WATER_TEMP, CONF_GRID),
     COMPRESSOR: (CONF_COMPRESSOR,),
     LOCK: (CONF_CONTACT,),
     COOLING: (CONF_MODE, CONF_DAY_TEMP),
+    EFFICIENCY: (CONF_THERMAL, CONF_ELECTRIC, CONF_COMPRESSOR),
 }
 DEVICE_NAMES = {
     WATER: "Warmwasser nachladen",
@@ -61,10 +73,8 @@ DEVICE_NAMES = {
     COMPRESSOR: "Takterkennung",
     LOCK: "WP Sperre",
     COOLING: "Kühlbetrieb",
+    EFFICIENCY: "Arbeitszahl",
 }
-
-# Modus der Wärmepumpe zum Kühlen
-MODE_COOLING = "cooling"
 
 # Schlüssel für die Übersetzung, in der Reihenfolge des Jahres
 MONTHS = (
@@ -138,7 +148,13 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "to": "20:00",
         # Modus nach dem Kühlen
         "after": "standby",
+        # Taupunktwächter: Abstand des Vorlaufs zum höchsten Taupunkt
+        "guard": True,
+        "reserve_stop": 1.0,
+        "reserve_start": 2.0,
+        "notify": True,
     },
+    EFFICIENCY: {"enabled": True},
 }
 
 
@@ -209,8 +225,13 @@ SCHEMAS: dict[str, vol.Schema] = {
             "from": _clock,
             "to": _clock,
             "after": vol.All(str, vol.Length(min=1)),
+            "guard": bool,
+            "reserve_stop": _decimal(0, 10),
+            "reserve_start": _decimal(0.5, 15),
+            "notify": bool,
         }
     ),
+    EFFICIENCY: vol.Schema({"enabled": bool}),
 }
 
 
@@ -231,6 +252,10 @@ def validate(area: str, values: dict[str, Any]) -> None:
     """Regeln prüfen, die mehrere Werte betreffen."""
     if area in (WATER, COOLING) and values["to"] <= values["from"]:
         raise vol.Invalid("Das Ende muss nach dem Anfang liegen.")
+    if area == COOLING and values["reserve_start"] < values["reserve_stop"] + 0.5:
+        raise vol.Invalid(
+            "„Weiter ab Reserve“ muss mindestens 0,5 K über „Stopp unter Reserve“ liegen."
+        )
     if area == HEATER:
         if values["off_above"] < values["on_below"] + 2:
             raise vol.Invalid(

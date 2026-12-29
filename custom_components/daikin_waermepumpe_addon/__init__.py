@@ -2,13 +2,28 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from homeassistant.components import websocket_api
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, REQUIRED
 from .manager import AddonConfigEntry, AddonManager
+from .websocket import ws_rooms
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+SCRIPT_URL = f"/{DOMAIN}_static/raumklima.js"
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -28,6 +43,18 @@ OLD_ENTITIES = {
     "lock_release_offset",
     "water_next_check",
 }
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Raumkarte bereitstellen."""
+    script = Path(__file__).parent / "frontend" / "raumklima.js"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(SCRIPT_URL, str(script), False)]
+    )
+    version = (await async_get_integration(hass, DOMAIN)).version
+    add_extra_js_url(hass, f"{SCRIPT_URL}?v={version}")
+    websocket_api.async_register_command(hass, ws_rooms)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AddonConfigEntry) -> bool:
