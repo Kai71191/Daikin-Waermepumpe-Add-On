@@ -1,0 +1,271 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet. Es ist nur eine Instanz möglich."
+    },
+    "error": {
+      "incomplete": "Keine Funktion ist vollständig. Nötig sind zum Beispiel Verdichter oder Kontakt Raumthermostat."
+    },
+    "step": {
+      "user": {
+        "title": "Entitäten zuordnen",
+        "description": "Jede Funktion braucht nur ihre eigenen Entitäten. Nicht benötigte Felder bleiben leer.",
+        "data": {
+          "water_temp": "Warmwasser Ist",
+          "water_target": "Warmwasser Soll",
+          "water_button": "Warmwasser bereiten",
+          "weather": "Wetter",
+          "outdoor": "Außentemperatur",
+          "heater": "Heizstab",
+          "grid": "Netzleistung",
+          "soc": "Ladestand Batteriespeicher",
+          "compressor": "Verdichter",
+          "contact": "Kontakt Raumthermostat",
+          "notify": "Benachrichtigung an"
+        },
+        "data_description": {
+          "water_temp": "Aktuelle Temperatur im Speicher.",
+          "water_target": "Soll-Temperatur der Wärmepumpe.",
+          "water_button": "Startet die Warmwasserbereitung der Wärmepumpe.",
+          "weather": "Muss eine Stundenvorhersage liefern. Ohne Wetter wird zur Mitte des Zeitfensters geprüft.",
+          "outdoor": "Optional. Für den Abgleich mit der Vorhersage.",
+          "heater": "Schalter des Heizstabs.",
+          "grid": "Einspeisung negativ, Bezug positiv.",
+          "soc": "Optional. Ohne Ladestand zählen nur Einspeisung und Netzbezug.",
+          "compressor": "Ein, solange der Verdichter läuft.",
+          "contact": "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
+          "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "incomplete": "Keine Funktion ist vollständig. Nötig sind zum Beispiel Verdichter oder Kontakt Raumthermostat."
+    },
+    "step": {
+      "init": {
+        "title": "Entitäten zuordnen",
+        "description": "Jede Funktion braucht nur ihre eigenen Entitäten. Nicht benötigte Felder bleiben leer.",
+        "data": {
+          "water_temp": "Warmwasser Ist",
+          "water_target": "Warmwasser Soll",
+          "water_button": "Warmwasser bereiten",
+          "weather": "Wetter",
+          "outdoor": "Außentemperatur",
+          "heater": "Heizstab",
+          "grid": "Netzleistung",
+          "soc": "Ladestand Batteriespeicher",
+          "compressor": "Verdichter",
+          "contact": "Kontakt Raumthermostat",
+          "notify": "Benachrichtigung an"
+        },
+        "data_description": {
+          "water_temp": "Aktuelle Temperatur im Speicher.",
+          "water_target": "Soll-Temperatur der Wärmepumpe.",
+          "water_button": "Startet die Warmwasserbereitung der Wärmepumpe.",
+          "weather": "Muss eine Stundenvorhersage liefern. Ohne Wetter wird zur Mitte des Zeitfensters geprüft.",
+          "outdoor": "Optional. Für den Abgleich mit der Vorhersage.",
+          "heater": "Schalter des Heizstabs.",
+          "grid": "Einspeisung negativ, Bezug positiv.",
+          "soc": "Optional. Ohne Ladestand zählen nur Einspeisung und Netzbezug.",
+          "compressor": "Ein, solange der Verdichter läuft.",
+          "contact": "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
+          "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "water_enabled": {
+        "name": "Nachladen wärmster Tageszeitpunkt"
+      },
+      "water_in_season": {
+        "name": "Nachladen auch im Heizstab-Zeitraum"
+      },
+      "water_compare": {
+        "name": "Außentemperatur abgleichen"
+      },
+      "heater_enabled": {
+        "name": "Automatik"
+      },
+      "heater_lower": {
+        "name": "WP-Soll im Zeitraum absenken"
+      },
+      "heater_limit_season": {
+        "name": "Nur im Zeitraum heizen"
+      },
+      "heater_use_soc": {
+        "name": "Akkustand beachten"
+      },
+      "compressor_enabled": {
+        "name": "Takterkennung"
+      },
+      "compressor_notify": {
+        "name": "Meldung senden"
+      },
+      "lock_enabled": {
+        "name": "Zeitsteuerung"
+      }
+    },
+    "number": {
+      "water_target": {
+        "name": "Soll der Wärmepumpe"
+      },
+      "water_diff": {
+        "name": "Nachladen unter Soll"
+      },
+      "water_tolerance": {
+        "name": "Abgleich ±"
+      },
+      "heater_lower_to": {
+        "name": "WP-Soll im Zeitraum"
+      },
+      "heater_on_below": {
+        "name": "Ein: Wasser unter"
+      },
+      "heater_off_above": {
+        "name": "Aus: Wasser ab"
+      },
+      "heater_surplus": {
+        "name": "Ein: Einspeisung ab"
+      },
+      "heater_soc_min": {
+        "name": "Ein: Akku ab"
+      },
+      "heater_draw": {
+        "name": "Aus: Netzbezug über"
+      },
+      "heater_soc_off": {
+        "name": "Aus: und Akku unter"
+      },
+      "heater_delay": {
+        "name": "Wartezeit"
+      },
+      "compressor_starts": {
+        "name": "Takten ab Anzahl Starts"
+      },
+      "compressor_minutes": {
+        "name": "Takten im Zeitraum von"
+      },
+      "compressor_pause": {
+        "name": "Erneut melden nach"
+      }
+    },
+    "time": {
+      "water_from": {
+        "name": "Nachladen frühestens"
+      },
+      "water_to": {
+        "name": "Nachladen spätestens"
+      },
+      "lock_lock_time": {
+        "name": "Sperren um"
+      },
+      "lock_release_time": {
+        "name": "Freigeben um"
+      }
+    },
+    "sensor": {
+      "water_warmest": {
+        "name": "Wärmster Zeitpunkt heute"
+      },
+      "water_expected": {
+        "name": "Erwartete Temperatur"
+      },
+      "water_result": {
+        "name": "Letztes Ergebnis",
+        "state": {
+          "started": "Wärmepumpe gestartet",
+          "warm": "Nicht nötig, warm genug",
+          "outdoor": "Wartet, draußen noch zu kalt",
+          "heater": "Heizstab läuft",
+          "season": "Heizstab-Zeitraum",
+          "sensor": "Wert fehlt",
+          "failed": "Start fehlgeschlagen",
+          "missed": "Verpasst"
+        },
+        "state_attributes": {
+          "geprueft": {
+            "name": "Geprüft"
+          },
+          "ist": {
+            "name": "Ist"
+          },
+          "soll": {
+            "name": "Soll"
+          }
+        }
+      },
+      "water_last_start": {
+        "name": "Letzter Start"
+      },
+      "heater_status": {
+        "name": "Status",
+        "state": {
+          "heating": "Heizt",
+          "warm": "Warm genug",
+          "surplus": "Wartet auf Überschuss",
+          "soc": "Akku zu leer",
+          "waiting": "Überschuss erkannt, wartet kurz",
+          "draw": "Aus wegen Netzbezug",
+          "season": "Außerhalb des Zeitraums",
+          "paused": "Pause, von Hand ausgeschaltet",
+          "disabled": "Automatik aus",
+          "sensor": "Wert fehlt",
+          "unavailable": "Heizstab nicht erreichbar"
+        },
+        "state_attributes": {
+          "pause_bis": {
+            "name": "Pause bis"
+          }
+        }
+      },
+      "compressor_count": {
+        "name": "Starts im Zeitraum"
+      },
+      "compressor_today": {
+        "name": "Starts heute"
+      },
+      "compressor_last_alert": {
+        "name": "Letzte Meldung"
+      },
+      "lock_next_lock": {
+        "name": "Nächste Sperre"
+      },
+      "lock_next_release": {
+        "name": "Nächste Freigabe"
+      }
+    },
+    "date": {
+      "heater_start": {
+        "name": "Zeitraum Anfang"
+      },
+      "heater_end": {
+        "name": "Zeitraum Ende"
+      }
+    },
+    "binary_sensor": {
+      "compressor_cycling": {
+        "name": "Taktet",
+        "state": {
+          "on": "Taktet",
+          "off": "Normal"
+        }
+      },
+      "lock_locked": {
+        "name": "Wärmepumpe",
+        "state": {
+          "on": "Gesperrt",
+          "off": "Freigegeben"
+        }
+      }
+    },
+    "button": {
+      "compressor_test": {
+        "name": "Testmeldung senden"
+      }
+    }
+  }
+}

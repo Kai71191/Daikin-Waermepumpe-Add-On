@@ -1,0 +1,271 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Already configured. Only one instance is possible."
+    },
+    "error": {
+      "incomplete": "No function is complete. For example, select the compressor or the room thermostat contact."
+    },
+    "step": {
+      "user": {
+        "title": "Assign entities",
+        "description": "Each function only needs its own entities. Leave fields you do not need empty.",
+        "data": {
+          "water_temp": "Hot water temperature",
+          "water_target": "Hot water target",
+          "water_button": "Prepare hot water",
+          "weather": "Weather",
+          "outdoor": "Outdoor temperature",
+          "heater": "Heating element",
+          "grid": "Grid power",
+          "soc": "Battery level",
+          "compressor": "Compressor",
+          "contact": "Room thermostat contact",
+          "notify": "Notify"
+        },
+        "data_description": {
+          "water_temp": "Current temperature in the tank.",
+          "water_target": "Target temperature of the heat pump.",
+          "water_button": "Starts hot water preparation of the heat pump.",
+          "weather": "Must provide an hourly forecast. Without weather, the check runs in the middle of the time window.",
+          "outdoor": "Optional. For the comparison with the forecast.",
+          "heater": "Switch of the heating element.",
+          "grid": "Feed-in negative, draw positive.",
+          "soc": "Optional. Without it, only feed-in and grid draw count.",
+          "compressor": "On while the compressor is running.",
+          "contact": "On means locked, off means released.",
+          "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "incomplete": "No function is complete. For example, select the compressor or the room thermostat contact."
+    },
+    "step": {
+      "init": {
+        "title": "Assign entities",
+        "description": "Each function only needs its own entities. Leave fields you do not need empty.",
+        "data": {
+          "water_temp": "Hot water temperature",
+          "water_target": "Hot water target",
+          "water_button": "Prepare hot water",
+          "weather": "Weather",
+          "outdoor": "Outdoor temperature",
+          "heater": "Heating element",
+          "grid": "Grid power",
+          "soc": "Battery level",
+          "compressor": "Compressor",
+          "contact": "Room thermostat contact",
+          "notify": "Notify"
+        },
+        "data_description": {
+          "water_temp": "Current temperature in the tank.",
+          "water_target": "Target temperature of the heat pump.",
+          "water_button": "Starts hot water preparation of the heat pump.",
+          "weather": "Must provide an hourly forecast. Without weather, the check runs in the middle of the time window.",
+          "outdoor": "Optional. For the comparison with the forecast.",
+          "heater": "Switch of the heating element.",
+          "grid": "Feed-in negative, draw positive.",
+          "soc": "Optional. Without it, only feed-in and grid draw count.",
+          "compressor": "On while the compressor is running.",
+          "contact": "On means locked, off means released.",
+          "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "water_enabled": {
+        "name": "Reheat at the warmest time of day"
+      },
+      "water_in_season": {
+        "name": "Also reheat during the heating element period"
+      },
+      "water_compare": {
+        "name": "Compare outdoor temperature"
+      },
+      "heater_enabled": {
+        "name": "Automatic"
+      },
+      "heater_lower": {
+        "name": "Lower heat pump target during the period"
+      },
+      "heater_limit_season": {
+        "name": "Heat only during the period"
+      },
+      "heater_use_soc": {
+        "name": "Consider battery level"
+      },
+      "compressor_enabled": {
+        "name": "Short-cycling detection"
+      },
+      "compressor_notify": {
+        "name": "Send notification"
+      },
+      "lock_enabled": {
+        "name": "Schedule"
+      }
+    },
+    "number": {
+      "water_target": {
+        "name": "Heat pump target"
+      },
+      "water_diff": {
+        "name": "Reheat below target"
+      },
+      "water_tolerance": {
+        "name": "Comparison ±"
+      },
+      "heater_lower_to": {
+        "name": "Heat pump target during the period"
+      },
+      "heater_on_below": {
+        "name": "On: water below"
+      },
+      "heater_off_above": {
+        "name": "Off: water from"
+      },
+      "heater_surplus": {
+        "name": "On: feed-in from"
+      },
+      "heater_soc_min": {
+        "name": "On: battery from"
+      },
+      "heater_draw": {
+        "name": "Off: grid draw above"
+      },
+      "heater_soc_off": {
+        "name": "Off: with battery below"
+      },
+      "heater_delay": {
+        "name": "Delay"
+      },
+      "compressor_starts": {
+        "name": "Cycling from number of starts"
+      },
+      "compressor_minutes": {
+        "name": "Cycling within"
+      },
+      "compressor_pause": {
+        "name": "Notify again after"
+      }
+    },
+    "time": {
+      "water_from": {
+        "name": "Reheat not before"
+      },
+      "water_to": {
+        "name": "Reheat not after"
+      },
+      "lock_lock_time": {
+        "name": "Lock at"
+      },
+      "lock_release_time": {
+        "name": "Release at"
+      }
+    },
+    "sensor": {
+      "water_warmest": {
+        "name": "Warmest time today"
+      },
+      "water_expected": {
+        "name": "Expected temperature"
+      },
+      "water_result": {
+        "name": "Last result",
+        "state": {
+          "started": "Heat pump started",
+          "warm": "Not needed, warm enough",
+          "outdoor": "Waiting, still too cold outside",
+          "heater": "Heating element running",
+          "season": "Heating element period",
+          "sensor": "Value missing",
+          "failed": "Start failed",
+          "missed": "Missed"
+        },
+        "state_attributes": {
+          "geprueft": {
+            "name": "Checked"
+          },
+          "ist": {
+            "name": "Actual"
+          },
+          "soll": {
+            "name": "Target"
+          }
+        }
+      },
+      "water_last_start": {
+        "name": "Last start"
+      },
+      "heater_status": {
+        "name": "Status",
+        "state": {
+          "heating": "Heating",
+          "warm": "Warm enough",
+          "surplus": "Waiting for surplus",
+          "soc": "Battery too low",
+          "waiting": "Surplus detected, waiting briefly",
+          "draw": "Off due to grid draw",
+          "season": "Outside the period",
+          "paused": "Paused, switched off by hand",
+          "disabled": "Automatic off",
+          "sensor": "Value missing",
+          "unavailable": "Heating element unavailable"
+        },
+        "state_attributes": {
+          "pause_bis": {
+            "name": "Paused until"
+          }
+        }
+      },
+      "compressor_count": {
+        "name": "Starts within the period"
+      },
+      "compressor_today": {
+        "name": "Starts today"
+      },
+      "compressor_last_alert": {
+        "name": "Last notification"
+      },
+      "lock_next_lock": {
+        "name": "Next lock"
+      },
+      "lock_next_release": {
+        "name": "Next release"
+      }
+    },
+    "date": {
+      "heater_start": {
+        "name": "Period begin"
+      },
+      "heater_end": {
+        "name": "Period end"
+      }
+    },
+    "binary_sensor": {
+      "compressor_cycling": {
+        "name": "Short-cycling",
+        "state": {
+          "on": "Cycling",
+          "off": "Normal"
+        }
+      },
+      "lock_locked": {
+        "name": "Heat pump",
+        "state": {
+          "on": "Locked",
+          "off": "Released"
+        }
+      }
+    },
+    "button": {
+      "compressor_test": {
+        "name": "Send test notification"
+      }
+    }
+  }
+}

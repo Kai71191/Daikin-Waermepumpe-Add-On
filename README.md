@@ -1,0 +1,118 @@
+# Daikin Wärmepumpe Add-On für Home Assistant
+
+Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant eingebunden ist. Getestet mit Home Assistant 2026.10.4.
+
+![Die vier Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
+
+- **WP Warmwasser:** lädt zum wärmsten Zeitpunkt des Tages nach, wenn das Wasser zu weit unter Soll liegt
+- **WP Heizstab:** heizt in einem wählbaren Zeitraum des Jahres mit PV-Überschuss
+- **WP Verdichter:** zählt die Verdichterstarts und meldet Takten
+- **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
+
+Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
+
+## Installation
+
+### Über den Marketplace
+
+1. **Einstellungen > Marketplace** öffnen und oben rechts **Über Link hinzufügen** wählen.
+2. `https://github.com/Kai71191/Daikin-Waermepumpe-Add-On` einfügen und hinzufügen.
+3. „Daikin Wärmepumpe Add-On“ installieren und Home Assistant neu starten.
+4. **Einstellungen > Geräte & Dienste > Integration hinzufügen** öffnen und „Daikin Wärmepumpe Add-On“ auswählen.
+5. Entitäten prüfen oder wählen. Eindeutig erkannte sind vorausgefüllt.
+
+In Home Assistant 2026.10 heißt der Marketplace noch HACS.
+
+### Von Hand
+
+Den Ordner `custom_components/daikin_waermepumpe_addon` nach `/config/custom_components/` kopieren und Home Assistant neu starten, dann weiter mit Schritt 4.
+
+### Vorhandene Automationen ablösen
+
+Eigene Automationen für Heizstab, Sperre, Nachladen und Takten vorher ausschalten. Sonst schalten beide dieselben Geräte.
+
+## Bedienung
+
+**Einstellungen > Geräte & Dienste > Daikin Wärmepumpe Add-On** öffnen und eines der vier Geräte antippen. Änderungen gelten sofort. Die zugeordneten Entitäten, zum Beispiel den Schalter des Heizstabs, änderst du über das Zahnrad.
+
+## WP Warmwasser
+
+Aus der Stundenvorhersage wird die wärmste Stunde zwischen „Nachladen frühestens“ und „Nachladen spätestens“ bestimmt und bis dahin stündlich aufgefrischt. Zu dieser Stunde wird geprüft: Liegt das Wasser mindestens „Nachladen unter Soll“ unter dem Soll, startet die Warmwasserbereitung der Wärmepumpe.
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Nachladen wärmster Tageszeitpunkt | Ein | Schaltet die Funktion ein oder aus |
+| Soll der Wärmepumpe | wie in der Wärmepumpe | Ändert das Warmwasser-Soll der Wärmepumpe |
+| Nachladen unter Soll | 3 K | Ab diesem Abstand zum Soll wird nachgeladen |
+| Nachladen frühestens / spätestens | 11:00 / 17:00 | Nur in diesem Fenster wird die wärmste Stunde gesucht |
+| Außentemperatur abgleichen | Ein | Vergleicht zur geplanten Zeit die gemessene mit der erwarteten Temperatur. Erscheint nur mit zugeordneter Außentemperatur |
+| Abgleich ± | 2 K | So weit darf es draußen kälter sein als erwartet |
+| Nachladen auch im Heizstab-Zeitraum | Ein | Die Wärmepumpe springt ein, wenn der Heizstab nicht läuft. Aus: Im Zeitraum heizt nur der Heizstab, und die Wärmepumpe nach ihrem eigenen Programm |
+
+- „Wärmster Zeitpunkt heute“ und „Erwartete Temperatur“ zeigen, wann und wie warm es voraussichtlich wird.
+- **Abgleich:** Ist es draußen kälter als erwartet, wird gewartet, bis die Temperatur im Bereich liegt. Fällt sie schon wieder um 0,5 Grad oder sind es nur noch 10 Minuten bis „Nachladen spätestens“, wird trotzdem geprüft. Ist es wärmer als erwartet, wird nicht gewartet.
+- Läuft der Heizstab zur geplanten Zeit, wird gewartet. Hört er vor „Nachladen spätestens“ auf und das Wasser ist noch zu kalt, startet die Wärmepumpe.
+- Ohne Vorhersage wird zur Mitte des Fensters geprüft.
+- Die Sperre ändert daran nichts, geprüft wird auch während einer Sperre.
+
+## WP Heizstab
+
+Der Heizstab geht an, wenn alle Bedingungen „Ein“ für die Dauer der Wartezeit erfüllt sind. Er geht aus, wenn das Wasser heiß genug ist oder wenn Strom aus dem Netz bezogen wird und der Akku zu leer ist.
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Automatik | Ein | Schaltet die Funktion ein oder aus |
+| Nur im Zeitraum heizen | Ein | Aus: Der Heizstab darf das ganze Jahr laufen |
+| Zeitraum Anfang / Ende | 1. Mai / 30. September | Gilt jedes Jahr, beide Tage zählen mit. Nur Tag und Monat werden gespeichert |
+| Ein: Wasser unter | 47 °C | |
+| Ein: Einspeisung ab | 2500 W | |
+| Ein: Akku ab | 50 % | |
+| Aus: Wasser ab | 55 °C | Gilt auch außerhalb des Zeitraums, solange die Automatik an ist |
+| Aus: Netzbezug über / und Akku unter | 100 W / 30 % | Beides muss zutreffen |
+| Akkustand beachten | Ein | Aus: Es zählen nur Einspeisung und Netzbezug |
+| Wartezeit | 30 s | Für Einspeisung und Netzbezug |
+| WP-Soll im Zeitraum absenken | Aus | Senkt das Soll der Wärmepumpe im Zeitraum auf „WP-Soll im Zeitraum“ und stellt es danach zurück |
+
+- Von Hand ausgeschaltet, wartet die Automatik eine Stunde.
+- Fehlen Wassertemperatur oder Netzleistung länger als fünf Minuten, geht der Heizstab aus.
+- Beim Beenden von Home Assistant geht der Heizstab aus, wenn ihn die Integration eingeschaltet hat.
+- Die Netzleistung muss bei Einspeisung negativ sein.
+- **WP-Soll absenken:** Bleibt die Sonne länger aus, hält die Wärmepumpe das Wasser nur auf dem abgesenkten Wert. Bei dauerhaft niedrigen Temperaturen können sich Legionellen vermehren. Prüfe deshalb, ob der Legionellenschutz der Wärmepumpe aktiv ist.
+
+## WP Verdichter
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Takterkennung | Ein | Schaltet die Funktion ein oder aus |
+| Takten ab Anzahl Starts | 4 | So viele Starts … |
+| Takten im Zeitraum von | 120 min | … in diesem Zeitraum gelten als Takten |
+| Meldung senden | Ein | Aus: Takten wird nur angezeigt |
+| Erneut melden nach | 6 h | Frühestens dann kommt die nächste Meldung |
+
+- „Testmeldung senden“ schickt eine Meldung an die gewählten Ziele. Ohne Ziel erscheint sie in Home Assistant.
+- Fällt die Verbindung zur Wärmepumpe kurz aus, zählt das nicht als Start.
+
+## WP Sperre
+
+Kontakt ein bedeutet gesperrt, Kontakt aus bedeutet freigegeben.
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Zeitsteuerung | Ein | Schaltet die Funktion ein oder aus. Eine laufende Sperre wird dabei aufgehoben |
+| Sperren um | 20:00 | |
+| Freigeben um | 07:00 | Liegt die Zeit nicht nach „Sperren um“, gilt sie am nächsten Tag |
+
+- Von Hand geschaltet gilt bis zum nächsten Schaltpunkt.
+- Verpasste Schaltungen (Neustart, Kontakt nicht erreichbar) werden nachgeholt.
+- Sind beide Zeiten gleich, wird nicht gesperrt.
+
+## Entfernen
+
+Beim Deaktivieren oder Löschen wird eine laufende Sperre aufgehoben, das Soll zurückgestellt und ein selbst eingeschalteter Heizstab ausgeschaltet.
+
+## Tests
+
+```
+pip install pytest-homeassistant-custom-component
+pytest
+```

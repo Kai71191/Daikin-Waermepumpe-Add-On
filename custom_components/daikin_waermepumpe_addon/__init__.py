@@ -1,0 +1,81 @@
+"""Zusatzfunktionen für die Daikin-Wärmepumpe."""
+
+from __future__ import annotations
+
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN, REQUIRED
+from .manager import AddonConfigEntry, AddonManager
+
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.DATE,
+    Platform.NUMBER,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.TIME,
+]
+OLD_ENTITIES = {
+    "lock_lock_type",
+    "lock_lock_offset",
+    "lock_release_type",
+    "lock_release_offset",
+    "water_next_check",
+}
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: AddonConfigEntry) -> bool:
+    """Integration starten."""
+    manager = AddonManager(hass, entry)
+    await manager.async_setup()
+    entry.runtime_data = manager
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
+    _remove_unused_devices(hass, entry, manager)
+    _remove_old_entities(hass, entry)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+def _remove_unused_devices(
+    hass: HomeAssistant, entry: AddonConfigEntry, manager: AddonManager
+) -> None:
+    """Geräte von Bereichen entfernen, die nicht mehr eingerichtet sind."""
+    registry = dr.async_get(hass)
+    for area in REQUIRED:
+        device = registry.async_get_device_by_identifier((DOMAIN, area), entry.entry_id)
+        if device and not manager.ready(area):
+            registry.async_update_device(
+                device.id, remove_config_entry_id=entry.entry_id
+            )
+
+
+def _remove_old_entities(hass: HomeAssistant, entry: AddonConfigEntry) -> None:
+    """Entitäten entfernen, die es seit 1.1.0 nicht mehr gibt."""
+    registry = er.async_get(hass)
+    for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if item.unique_id in OLD_ENTITIES:
+            registry.async_remove(item.entity_id)
+
+
+async def _async_reload(hass: HomeAssistant, entry: AddonConfigEntry) -> None:
+    """Nach geänderter Zuordnung neu laden."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: AddonConfigEntry) -> bool:
+    """Integration beenden."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await entry.runtime_data.async_unload()
+    return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: AddonConfigEntry) -> None:
+    """Beim Löschen nichts gesperrt oder abgesenkt zurücklassen."""
+    manager = AddonManager(hass, entry)
+    await manager.async_restore_stored()
+    await Store(hass, 1, DOMAIN).async_remove()

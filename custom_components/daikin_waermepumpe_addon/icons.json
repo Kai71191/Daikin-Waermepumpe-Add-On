@@ -1,0 +1,153 @@
+{
+  "entity": {
+    "switch": {
+      "water_enabled": {
+        "default": "mdi:water-boiler"
+      },
+      "water_in_season": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "water_compare": {
+        "default": "mdi:thermometer-check"
+      },
+      "heater_enabled": {
+        "default": "mdi:heating-coil"
+      },
+      "heater_lower": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "heater_limit_season": {
+        "default": "mdi:calendar-range"
+      },
+      "heater_use_soc": {
+        "default": "mdi:home-battery-outline"
+      },
+      "compressor_enabled": {
+        "default": "mdi:heat-pump-outline"
+      },
+      "compressor_notify": {
+        "default": "mdi:bell-outline"
+      },
+      "lock_enabled": {
+        "default": "mdi:clock-outline"
+      }
+    },
+    "number": {
+      "water_target": {
+        "default": "mdi:thermometer-water"
+      },
+      "water_diff": {
+        "default": "mdi:thermometer-minus"
+      },
+      "water_tolerance": {
+        "default": "mdi:plus-minus-variant"
+      },
+      "heater_lower_to": {
+        "default": "mdi:thermometer-low"
+      },
+      "heater_on_below": {
+        "default": "mdi:thermometer-plus"
+      },
+      "heater_off_above": {
+        "default": "mdi:thermometer-check"
+      },
+      "heater_surplus": {
+        "default": "mdi:solar-power"
+      },
+      "heater_soc_min": {
+        "default": "mdi:battery-60"
+      },
+      "heater_draw": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "heater_soc_off": {
+        "default": "mdi:battery-30"
+      },
+      "heater_delay": {
+        "default": "mdi:timer-sand"
+      },
+      "compressor_starts": {
+        "default": "mdi:counter"
+      },
+      "compressor_minutes": {
+        "default": "mdi:timer-outline"
+      },
+      "compressor_pause": {
+        "default": "mdi:bell-sleep-outline"
+      }
+    },
+    "time": {
+      "water_from": {
+        "default": "mdi:clock-start"
+      },
+      "water_to": {
+        "default": "mdi:clock-end"
+      },
+      "lock_lock_time": {
+        "default": "mdi:clock-outline"
+      },
+      "lock_release_time": {
+        "default": "mdi:clock-outline"
+      }
+    },
+    "sensor": {
+      "water_warmest": {
+        "default": "mdi:weather-sunny"
+      },
+      "water_expected": {
+        "default": "mdi:sun-thermometer-outline"
+      },
+      "water_result": {
+        "default": "mdi:information-outline"
+      },
+      "water_last_start": {
+        "default": "mdi:history"
+      },
+      "heater_status": {
+        "default": "mdi:information-outline"
+      },
+      "compressor_count": {
+        "default": "mdi:counter"
+      },
+      "compressor_today": {
+        "default": "mdi:calendar-today"
+      },
+      "compressor_last_alert": {
+        "default": "mdi:bell-outline"
+      },
+      "lock_next_lock": {
+        "default": "mdi:lock-clock"
+      },
+      "lock_next_release": {
+        "default": "mdi:lock-open-outline"
+      }
+    },
+    "date": {
+      "heater_start": {
+        "default": "mdi:calendar-start"
+      },
+      "heater_end": {
+        "default": "mdi:calendar-end"
+      }
+    },
+    "button": {
+      "compressor_test": {
+        "default": "mdi:bell-ring-outline"
+      }
+    },
+    "binary_sensor": {
+      "lock_locked": {
+        "default": "mdi:lock-open-variant-outline",
+        "state": {
+          "on": "mdi:lock"
+        }
+      },
+      "compressor_cycling": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert"
+        }
+      }
+    }
+  }
+}

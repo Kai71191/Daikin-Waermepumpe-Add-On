@@ -1,0 +1,154 @@
+"""Einrichtung und spätere Änderung der zugeordneten Entitäten."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
+
+from .const import (
+    CONF_COMPRESSOR,
+    CONF_CONTACT,
+    CONF_GRID,
+    CONF_HEATER,
+    CONF_NOTIFY,
+    CONF_OUTDOOR,
+    CONF_SOC,
+    CONF_WATER_BUTTON,
+    CONF_WATER_TARGET,
+    CONF_WATER_TEMP,
+    CONF_WEATHER,
+    DOMAIN,
+    ENTITY_KEYS,
+    NAME,
+    REQUIRED,
+)
+from .manager import AddonConfigEntry
+from .notifier import available_targets
+
+_DOMAINS = {
+    CONF_WATER_TEMP: ["sensor", "input_number"],
+    CONF_WATER_TARGET: ["number", "input_number"],
+    CONF_WATER_BUTTON: ["button", "input_button", "script"],
+    CONF_WEATHER: ["weather"],
+    CONF_OUTDOOR: ["sensor", "input_number"],
+    CONF_HEATER: ["switch", "input_boolean"],
+    CONF_GRID: ["sensor", "input_number"],
+    CONF_SOC: ["sensor", "input_number"],
+    CONF_COMPRESSOR: ["binary_sensor", "input_boolean"],
+    CONF_CONTACT: ["switch", "input_boolean"],
+}
+# Passt genau eine vorhandene Entität, ist sie bei der Einrichtung vorausgefüllt.
+_GUESSES = {
+    CONF_WATER_TEMP: r"sensor\.daikin_can_warmwassertemperatur",
+    CONF_WATER_TARGET: r"number\.daikin_can_t_ww_soll_1",
+    CONF_WATER_BUTTON: r"button\.daikin_can_warmwasser_bereiten",
+    CONF_WEATHER: r"weather\..+",
+    CONF_OUTDOOR: r"sensor\.netatmo_outdoor_temperatur",
+    CONF_HEATER: r"switch\.heizstab_w(ae|a)rmepumpe",
+    CONF_GRID: r"sensor\.shellypro3em_[0-9a-f]+_total_active_power",
+    CONF_SOC: r"sensor\..+_soc_system",
+    CONF_COMPRESSOR: r"binary_sensor\.daikin_can_verdichter",
+    CONF_CONTACT: r"switch\.daikin_can_raumthermostat",
+}
+
+
+def _guess(hass: HomeAssistant) -> dict[str, str]:
+    ids = hass.states.async_entity_ids()
+    found = {}
+    for key, pattern in _GUESSES.items():
+        matches = [eid for eid in ids if re.fullmatch(pattern, eid)]
+        if len(matches) == 1:
+            found[key] = matches[0]
+    return found
+
+
+def _schema(hass: HomeAssistant, chosen: list[str]) -> vol.Schema:
+    targets = dict(available_targets(hass))
+    for value in chosen:
+        # Ein zurzeit fehlendes Ziel soll beim Speichern nicht verloren gehen.
+        targets.setdefault(value, value.split(":", 1)[-1])
+    fields: dict[Any, Any] = {
+        vol.Optional(key): EntitySelector(EntitySelectorConfig(domain=_DOMAINS[key]))
+        for key in ENTITY_KEYS
+    }
+    fields[vol.Optional(CONF_NOTIFY)] = SelectSelector(
+        SelectSelectorConfig(
+            options=[
+                SelectOptionDict(value=value, label=label)
+                for value, label in targets.items()
+            ],
+            multiple=True,
+            mode=SelectSelectorMode.DROPDOWN,
+        )
+    )
+    return vol.Schema(fields)
+
+
+def _check(user_input: dict[str, Any]) -> dict[str, str]:
+    """Mindestens eine Funktion muss vollständig sein."""
+    for keys in REQUIRED.values():
+        if all(user_input.get(key) for key in keys):
+            return {}
+    return {"base": "incomplete"}
+
+
+class AddonConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Ersteinrichtung."""
+
+    VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: AddonConfigEntry) -> AddonOptionsFlow:
+        """Zuordnung später ändern."""
+        return AddonOptionsFlow()
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Entitäten auswählen."""
+        errors: dict[str, str] = {}
+        if user_input is not None and not (errors := _check(user_input)):
+            return self.async_create_entry(title=NAME, data={}, options=user_input)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(
+                _schema(self.hass, []),
+                _guess(self.hass) if user_input is None else user_input,
+            ),
+            errors=errors,
+        )
+
+
+class AddonOptionsFlow(OptionsFlow):
+    """Zugeordnete Entitäten ändern."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Auswahl anzeigen."""
+        errors: dict[str, str] = {}
+        if user_input is not None and not (errors := _check(user_input)):
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                _schema(self.hass, list(current.get(CONF_NOTIFY, []))),
+                current if user_input is None else user_input,
+            ),
+            errors=errors,
+        )

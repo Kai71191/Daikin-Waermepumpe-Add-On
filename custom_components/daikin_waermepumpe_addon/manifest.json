@@ -1,0 +1,19 @@
+{
+  "domain": "daikin_waermepumpe_addon",
+  "name": "Daikin Wärmepumpe Add-On",
+  "after_dependencies": [
+    "notify",
+    "weather"
+  ],
+  "codeowners": [
+    "@Kai71191"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Kai71191/Daikin-Waermepumpe-Add-On",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Kai71191/Daikin-Waermepumpe-Add-On/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.1.0"
+}
