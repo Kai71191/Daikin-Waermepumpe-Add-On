@@ -54,7 +54,7 @@ Kurz nach Mitternacht wird aus der Stundenvorhersage die wärmste Stunde zwische
 | Auch nachladen, wenn kälter | Ein | Bleibt es kälter als erwartet, wird trotzdem nachgeladen, sobald die Temperatur wieder fällt oder das Fenster fast vorbei ist. Aus: Dann wird an diesem Tag nicht nachgeladen |
 | Nachladen auch im Heizstab-Zeitraum | Ein | Die Wärmepumpe springt ein, wenn der Heizstab nicht läuft. Aus: Im Zeitraum heizt nur der Heizstab, und die Wärmepumpe nach ihrem eigenen Programm |
 
-- „Wärmster Zeitpunkt heute“ und „Erwartete Außentemperatur“ zeigen, wann und wie warm es voraussichtlich wird.
+- „Wärmster Zeitpunkt laut Vorhersage“ und „Erwartete Außentemperatur“ zeigen, wann und wie warm es voraussichtlich wird.
 - Die Einstellungen zur Außentemperatur erscheinen nur, wenn unter „Entitäten zuordnen“ eine Außentemperatur gewählt ist.
 - Nachgeladen wird höchstens einmal am Tag, und immer nur, wenn das Wasser weit genug unter dem Soll liegt.
 - **Abgleich:** Ist es zur geplanten Zeit kälter als erwartet, wird gewartet, bis die Temperatur im Bereich liegt. Als wieder fallend gilt sie nach 0,5 Grad, als fast vorbei das Fenster 10 Minuten vor „Nachladen spätestens“.

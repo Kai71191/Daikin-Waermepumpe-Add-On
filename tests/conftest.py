@@ -108,7 +108,7 @@ class Plant:
         hass.services.async_register("notify", "mobile_app_kai", message)
 
     def warmest(self):
-        return self.hass.states.get("sensor.warmwasser_nachladen_warmster_zeitpunkt_heute").state
+        return self.hass.states.get("sensor.warmwasser_nachladen_warmster_zeitpunkt_laut_vorhersage").state
 
     async def start(self, _without=(), **options):
         chosen = {k: v for k, v in (OPTIONS | options).items() if k not in _without}

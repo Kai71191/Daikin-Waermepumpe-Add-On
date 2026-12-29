@@ -264,7 +264,7 @@
         "name": "Warmwasser Ist"
       },
       "water_warmest": {
-        "name": "Wärmster Zeitpunkt heute"
+        "name": "Wärmster Zeitpunkt laut Vorhersage"
       },
       "water_expected": {
         "name": "Erwartete Außentemperatur"

@@ -183,8 +183,8 @@ R = [
         "sensor",
         "water_warmest",
         "mdi:weather-sunny",
-        "Wärmster Zeitpunkt heute",
-        "Warmest time today",
+        "Wärmster Zeitpunkt laut Vorhersage",
+        "Warmest time by forecast",
     ),
     (
         "sensor",
