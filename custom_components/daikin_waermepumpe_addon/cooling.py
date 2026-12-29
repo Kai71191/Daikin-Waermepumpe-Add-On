@@ -136,11 +136,6 @@ class CoolingControl:
     def _cools(mode: str | None) -> bool:
         return (mode or "").casefold() in _ALIASES[MODE_COOLING]
 
-    async def _async_select(self, option: str) -> bool:
-        return await self.manager.async_call(
-            CONF_MODE, "select_option", {"option": option}
-        )
-
     # --------------------------------------------------------------- Prüfung
 
     async def async_update(self, now: datetime) -> None:
@@ -174,7 +169,9 @@ class CoolingControl:
         if not inside:
             self.code = "outside"
             self.halt = None
-            if self._open and (not cools or await self._async_select(self.after)):
+            if self._open and (
+                not cools or await self.manager.async_set_mode(self.after)
+            ):
                 self._open = self.own = False
                 self.manager.save()
             return
@@ -204,7 +201,7 @@ class CoolingControl:
             await self._async_start(day.isoformat())
 
     async def _async_start(self, day: str) -> None:
-        if not await self._async_select(self.option(MODE_COOLING)):
+        if not await self.manager.async_set_mode(self.option(MODE_COOLING)):
             self.code = "failed"
             return
         self.code = "cooling"
@@ -216,7 +213,7 @@ class CoolingControl:
     async def async_release(self) -> None:
         """Selbst gestartetes Kühlen beenden, sonst nichts anfassen."""
         if self.own and self._cools(self.manager.state(CONF_MODE)):
-            if not await self._async_select(self.after):
+            if not await self.manager.async_set_mode(self.after):
                 return
         if self.own or self._open:
             self.own = self._open = False
@@ -265,7 +262,7 @@ class CoolingControl:
 
     async def _async_halt(self, code: str, now: datetime, again: bool) -> None:
         state = self.manager.rooms.state()
-        if not await self._async_select(self.after):
+        if not await self.manager.async_set_mode(self.after):
             self.code = "failed"
             return
         self.code = code

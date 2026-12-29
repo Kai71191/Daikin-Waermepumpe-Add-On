@@ -353,6 +353,7 @@
         warm: ["none", "mdi:check-circle", "Heute nicht nötig", `Um ${done} war das Wasser noch warm genug.`],
         cold: ["none", "mdi:snowflake", "Heute nicht nachgeladen", "Draußen blieb es kälter als erwartet."],
         outdoor: ["warn", "mdi:timer-sand", "Wartet, draußen noch zu kalt", `Geplant war ${at}.`],
+        standby: ["warn", "mdi:power-standby", "Wartet auf die Wärmepumpe", "Sie ist wegen Taktens in Bereitschaft."],
         heater: ["warn", "mdi:heating-coil", "Heizstab läuft", "Reicht er nicht, übernimmt die Wärmepumpe."],
         season: ["none", "mdi:heating-coil", "Heizstab-Zeitraum", "Die Wärmepumpe lädt jetzt nicht nach."],
         sensor: ["warn", "mdi:alert", "Ein Messwert fehlt", "Geprüft wird, sobald er wieder da ist."],

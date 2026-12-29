@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     COMPRESSOR,
+    CONF_MODE,
     CONF_OUTDOOR,
     CONF_SOC,
     CONF_WATER_TARGET,
@@ -46,6 +47,8 @@ async def async_setup_entry(
         ]
     if manager.ready(COMPRESSOR):
         entities.append(AddonSwitch(manager, COMPRESSOR, "notify", True))
+        if manager.entities[CONF_MODE]:
+            entities.append(AddonSwitch(manager, COMPRESSOR, "standby", True))
     if manager.ready(HEATER):
         entities.append(AddonSwitch(manager, HEATER, "limit_season", True))
         if manager.entities[CONF_SOC]:

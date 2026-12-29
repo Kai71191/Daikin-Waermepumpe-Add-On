@@ -34,6 +34,9 @@
       "compressor_notify": {
         "default": "mdi:bell-outline"
       },
+      "compressor_standby": {
+        "default": "mdi:power-standby"
+      },
       "lock_enabled": {
         "default": "mdi:clock-outline"
       },
@@ -96,6 +99,9 @@
       "compressor_minutes": {
         "default": "mdi:timer-outline"
       },
+      "compressor_standby_minutes": {
+        "default": "mdi:timer-pause-outline"
+      },
       "compressor_pause": {
         "default": "mdi:bell-sleep-outline"
       },
@@ -153,6 +159,9 @@
       },
       "heater_status": {
         "default": "mdi:information-outline"
+      },
+      "compressor_standby_until": {
+        "default": "mdi:power-standby"
       },
       "compressor_count": {
         "default": "mdi:counter"

@@ -141,6 +141,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "minutes": 120,
         # Stunden bis zur nächsten Meldung
         "pause": 6,
+        # Bei Takten in Bereitschaft schalten, und für wie viele Minuten
+        "standby": False,
+        "standby_minutes": 60,
     },
     LOCK: {
         "enabled": True,
@@ -224,6 +227,8 @@ SCHEMAS: dict[str, vol.Schema] = {
             "starts": _whole(2, 50),
             "minutes": _whole(15, 1440),
             "pause": _whole(1, 72),
+            "standby": bool,
+            "standby_minutes": _whole(5, 720),
         }
     ),
     LOCK: vol.Schema({"enabled": bool, "lock": _clock, "release": _clock}),

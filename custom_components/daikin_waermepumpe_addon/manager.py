@@ -172,14 +172,16 @@ class AddonManager:
         """Nach dem Löschen der Integration aufräumen."""
         data = await self._store.async_load() or {}
         self.heater.load(data.get(HEATER) or {})
+        self.compressor.load(data.get(COMPRESSOR) or {})
         self.lock.load(data.get(LOCK) or {})
         self.cooling.load(data.get(COOLING) or {})
         self.settings = merged(data.get("settings"))
         await self._async_restore()
 
     async def _async_restore(self) -> None:
-        """Sperre und Kühlen beenden, abgesenktes Soll zurückstellen."""
+        """Sperre, Bereitschaft und Kühlen beenden, Soll zurückstellen."""
         if self.entities[CONF_MODE]:
+            await self.compressor.async_resume(dt_util.utcnow())
             await self.cooling.async_release()
         if self.entities[CONF_CONTACT]:
             await self.lock.async_release()
@@ -191,10 +193,15 @@ class AddonManager:
         self.show_paced()
 
     async def _stopping(self, _event: Event) -> None:
-        """Ohne Home Assistant überwacht niemand den Heizstab."""
+        """Ohne Home Assistant schaltet niemand zurück.
+
+        Deshalb geht der Heizstab aus, und eine Bereitschaft wegen Taktens endet.
+        """
         self._started = False
         async with self._busy:
             await self.heater.async_release()
+            if self.entities[CONF_MODE]:
+                await self.compressor.async_resume(dt_util.utcnow())
             await self._store.async_save(self._data())
 
     @callback
@@ -402,6 +409,10 @@ class AddonManager:
     async def async_switch(self, key: str, on: bool) -> bool:
         """Schalter stellen."""
         return await self.async_call(key, "turn_on" if on else "turn_off")
+
+    async def async_set_mode(self, option: str) -> bool:
+        """Betriebsmodus der Wärmepumpe setzen."""
+        return await self.async_call(CONF_MODE, "select_option", {"option": option})
 
     async def async_set_target(self, value: float) -> bool:
         """Warmwasser-Soll der Wärmepumpe setzen."""

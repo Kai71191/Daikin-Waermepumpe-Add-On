@@ -6,7 +6,7 @@ Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant einge
 
 - **Warmwasser nachladen:** lädt zum wärmsten Zeitpunkt des Tages nach, wenn das Wasser zu weit unter Soll liegt
 - **Heizstab Automatik:** heizt in einem wählbaren Zeitraum des Jahres mit PV-Überschuss
-- **Takterkennung:** zählt die Verdichterstarts und meldet Takten
+- **Takterkennung:** zählt die Verdichterstarts, meldet Takten und schaltet auf Wunsch für eine Weile in Bereitschaft
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
 - **Kühlbetrieb:** kühlt an heißen Tagen und stoppt, bevor Kondenswasser entsteht
 - **Arbeitszahl:** Verhältnis von Wärme zu Strom je Tag, Monat und Jahr, getrennt nach Heizen, Warmwasser und Kühlen
@@ -109,6 +109,18 @@ Der Heizstab geht an, wenn alle Bedingungen „Ein“ für die Dauer der Warteze
 | Takten im Zeitraum von | 120 min | … in diesem Zeitraum gelten als Takten |
 | Meldung senden | Ein | Aus: Takten wird nur angezeigt |
 | Erneut melden nach | 6 h | Frühestens dann kommt die nächste Meldung |
+| Bei Takten in Bereitschaft | Aus | Stellt die Wärmepumpe bei Takten auf Bereitschaft und danach zurück. Aus: Es wird nur gemeldet |
+| Dauer der Bereitschaft | 60 min | Danach kommt der vorherige Modus zurück, im Heizbetrieb also Heizen |
+
+**Bereitschaft bei Takten**
+
+- Die Einstellungen erscheinen nur, wenn ein Betriebsmodus zugeordnet ist.
+- Umgeschaltet wird, sobald der Verdichter steht. Ein laufender Verdichter wird nicht abgewürgt, Warmwasser und Abtauen werden erst beendet.
+- Beim Kühlen und im Sommerbetrieb wird nur gemeldet.
+- Nach der Bereitschaft zählen nur neue Starts. Eine weitere folgt also erst, wenn es wirklich wieder taktet.
+- Stellst du den Modus zwischendurch von Hand um, bleibt er so.
+- Während der Bereitschaft heizt die Wärmepumpe nicht. Ein fälliges Nachladen von Warmwasser wartet so lange.
+- Wird Home Assistant beendet, endet auch die Bereitschaft. Fällt es ohne Herunterfahren aus, bleibt sie bestehen, bis es wieder läuft.
 
 - „Testmeldung senden“ schickt eine Meldung an die gewählten Ziele. Ohne Ziel erscheint sie in Home Assistant.
 - Fällt die Verbindung zur Wärmepumpe kurz aus, zählt das nicht als Start.
@@ -210,7 +222,7 @@ Zähler und Einstellungen liegen zusätzlich in einer kleinen Datei. Sie wird be
 
 ## Entfernen
 
-Beim Deaktivieren oder Löschen werden eine laufende Sperre und selbst gestartetes Kühlen beendet, das Soll zurückgestellt und ein selbst eingeschalteter Heizstab ausgeschaltet.
+Beim Deaktivieren oder Löschen werden eine laufende Sperre, die Bereitschaft wegen Taktens und selbst gestartetes Kühlen beendet, das Soll zurückgestellt und ein selbst eingeschalteter Heizstab ausgeschaltet.
 
 ## Tests
 

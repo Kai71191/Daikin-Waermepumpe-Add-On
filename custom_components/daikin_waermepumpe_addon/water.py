@@ -238,6 +238,9 @@ class WaterControl:
             return "sensor", False
         if manager.heater.active(now) and not self.settings["in_season"]:
             return "season", True
+        if manager.compressor.break_:
+            # In Bereitschaft macht die Wärmepumpe kein Warmwasser
+            return "standby", False
         if not self._warm_outside(plan, now, end):
             return ("cold", True) if now >= end else ("outdoor", False)
         if round(target - current, 2) < self.settings["diff"]:
@@ -271,6 +274,7 @@ class WaterControl:
             or None in (plan["temp"], outside, current, target)
             or manager.state(CONF_WATER_BUTTON) in (None, STATE_UNAVAILABLE)
             or manager.switch_state(CONF_HEATER)
+            or manager.compressor.break_
             or (manager.heater.active(now) and not self.settings["in_season"])
         ):
             return False

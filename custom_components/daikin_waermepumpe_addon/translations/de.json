@@ -158,6 +158,9 @@
       "compressor_notify": {
         "name": "Meldung senden"
       },
+      "compressor_standby": {
+        "name": "Bei Takten in Bereitschaft"
+      },
       "lock_enabled": {
         "name": "Zeitsteuerung"
       },
@@ -220,6 +223,9 @@
       "compressor_minutes": {
         "name": "Takten im Zeitraum von"
       },
+      "compressor_standby_minutes": {
+        "name": "Dauer der Bereitschaft"
+      },
       "compressor_pause": {
         "name": "Erneut melden nach"
       },
@@ -277,6 +283,7 @@
           "cold": "Nicht nachgeladen, zu kalt",
           "warm": "Nicht nötig, warm genug",
           "outdoor": "Wartet, draußen noch zu kalt",
+          "standby": "Wartet, Wärmepumpe in Bereitschaft",
           "heater": "Heizstab läuft",
           "season": "Heizstab-Zeitraum",
           "sensor": "Wert fehlt",
@@ -321,6 +328,9 @@
             "name": "Pause bis"
           }
         }
+      },
+      "compressor_standby_until": {
+        "name": "Bereitschaft bis"
       },
       "compressor_count": {
         "name": "Starts im Zeitraum"

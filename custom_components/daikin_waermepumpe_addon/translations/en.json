@@ -158,6 +158,9 @@
       "compressor_notify": {
         "name": "Send notification"
       },
+      "compressor_standby": {
+        "name": "Standby on short-cycling"
+      },
       "lock_enabled": {
         "name": "Schedule"
       },
@@ -220,6 +223,9 @@
       "compressor_minutes": {
         "name": "Cycling within"
       },
+      "compressor_standby_minutes": {
+        "name": "Standby duration"
+      },
       "compressor_pause": {
         "name": "Notify again after"
       },
@@ -277,6 +283,7 @@
           "cold": "Not reheated, too cold",
           "warm": "Not needed, warm enough",
           "outdoor": "Waiting, still too cold outside",
+          "standby": "Waiting, heat pump in standby",
           "heater": "Heating element running",
           "season": "Heating element period",
           "sensor": "Value missing",
@@ -321,6 +328,9 @@
             "name": "Paused until"
           }
         }
+      },
+      "compressor_standby_until": {
+        "name": "Standby until"
       },
       "compressor_count": {
         "name": "Starts within the period"

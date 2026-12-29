@@ -22,6 +22,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     COMPRESSOR,
+    CONF_MODE,
     CONF_OUTDOOR,
     CONF_ROOMS,
     CONF_SOC,
@@ -101,6 +102,9 @@ NUMBERS = (
     _whole(COMPRESSOR, "starts", 2, 50),
     _whole(COMPRESSOR, "minutes", 15, 1440, UnitOfTime.MINUTES, 5),
     _whole(COMPRESSOR, "pause", 1, 72, UnitOfTime.HOURS),
+    _whole(
+        COMPRESSOR, "standby_minutes", 5, 720, UnitOfTime.MINUTES, 5, needs=CONF_MODE
+    ),
 )
 
 

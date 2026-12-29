@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     COMPRESSOR,
     CONF_DAY_TEMP,
+    CONF_MODE,
     CONF_OUTDOOR,
     CONF_WATER_TEMP,
     COOLING,
@@ -41,6 +42,7 @@ WATER_RESULTS = [
     "warm",
     "cold",
     "outdoor",
+    "standby",
     "heater",
     "season",
     "sensor",
@@ -202,6 +204,13 @@ SENSORS = (
         key="today",
         state_class=SensorStateClass.TOTAL_INCREASING,
         value=lambda m, now: m.compressor.today(now),
+    ),
+    AddonSensorDescription(
+        area=COMPRESSOR,
+        key="standby_until",
+        needs=CONF_MODE,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value=lambda m, _: m.compressor.standby_until,
     ),
     AddonSensorDescription(
         area=COMPRESSOR,
