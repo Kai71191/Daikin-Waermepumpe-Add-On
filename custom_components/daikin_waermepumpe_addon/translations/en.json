@@ -463,15 +463,6 @@
             "name": "Previous period"
           }
         }
-      },
-      "efficiency_thermal_day": {
-        "name": "Heat today"
-      },
-      "efficiency_thermal_month": {
-        "name": "Heat month"
-      },
-      "efficiency_thermal_year": {
-        "name": "Heat year"
       }
     },
     "select": {

@@ -486,7 +486,6 @@ R = [
             ("heat", "mdi:radiator", "Heizen", "Heating"),
             ("water", "mdi:water-boiler", "Warmwasser", "Hot water"),
             ("cool", "mdi:snowflake", "Kühlen", "Cooling"),
-            ("thermal", "mdi:fire", "Wärmemenge", "Heat"),
         )
         for period, pde, pen in (
             ("day", "heute", "today"),

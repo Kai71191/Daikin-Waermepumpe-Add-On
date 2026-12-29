@@ -5,7 +5,7 @@ Gezählt wird nur, solange der Verdichter läuft.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
@@ -200,17 +200,3 @@ class EfficiencyMeter:
         if electric < MIN_ENERGY:
             return None
         return round(max(thermal, 0) / electric, 2)
-
-    def heat(self, period: str) -> float:
-        """Erzeugte Wärme in kWh, ohne Kühlen."""
-        return self.sums(TOTAL, period)[0]
-
-    @staticmethod
-    def start_of(period: str) -> datetime:
-        """Beginn des laufenden Zeitraums."""
-        today: date = dt_util.now().date()
-        if period != "day":
-            today = today.replace(day=1)
-        if period == "year":
-            today = today.replace(month=1)
-        return dt_util.start_of_local_day(today)

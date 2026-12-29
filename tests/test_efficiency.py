@@ -35,8 +35,8 @@ async def test_split_by_operation(plant, hass):
     # (6 + 2,5) / (1,5 + 1)
     assert float(value(hass, "gesamt_heute")) == pytest.approx(3.4, abs=0.01)
     assert float(value(hass, "gesamt_jahr")) == pytest.approx(3.4, abs=0.01)
-    assert float(value(hass, "warmemenge_heute")) == 8.5
-    assert hass.states.get("sensor.arbeitszahl_strommenge_heute") is None
+    for gone in ("strommenge", "warmemenge"):
+        assert hass.states.get(f"sensor.arbeitszahl_{gone}_heute") is None
 
 
 async def test_only_with_running_compressor(plant, hass):
@@ -46,7 +46,7 @@ async def test_only_with_running_compressor(plant, hass):
     await plant.wait(hours=2)
     assert float(value(hass, "gesamt_heute")) == 4
     assert value(hass, "aktuell") == "unknown" and value(hass, "zahlt_gerade_als") == "idle"
-    assert float(value(hass, "warmemenge_heute")) == 4
+    assert plant.m.efficiency.sums("total", "day")[0] == pytest.approx(4, abs=0.02)
 
 
 async def test_defrost_reduces_heating(plant, hass):
@@ -90,7 +90,6 @@ async def test_new_day_month_year(plant, hass):
     assert value(hass, "gesamt_monat") == "unknown" and value(hass, "gesamt_jahr") == "unknown"
     state = hass.states.get("sensor.arbeitszahl_gesamt_jahr")
     assert state.attributes["vorheriger_zeitraum"] == 4
-    assert hass.states.get("sensor.arbeitszahl_warmemenge_jahr").attributes["last_reset"] == "2027-01-01T00:00:00+01:00"
 
 
 async def test_restart_keeps_sums_and_skips_the_gap(plant, hass):
@@ -104,7 +103,7 @@ async def test_restart_keeps_sums_and_skips_the_gap(plant, hass):
     await plant.wait(minutes=30)
     await plant.wait(minutes=5)
     assert plant.m.efficiency.sums("heat", "day")[1] == pytest.approx(1.08, abs=0.02)
-    assert float(value(hass, "warmemenge_heute")) == pytest.approx(4.3, abs=0.1)
+    assert float(value(hass, "heizen_heute")) == 4
 
 
 async def test_missing_values_and_switch(plant, hass):

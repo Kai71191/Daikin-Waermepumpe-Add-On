@@ -213,15 +213,6 @@
       },
       "efficiency_cool_year": {
         "default": "mdi:snowflake"
-      },
-      "efficiency_thermal_day": {
-        "default": "mdi:fire"
-      },
-      "efficiency_thermal_month": {
-        "default": "mdi:fire"
-      },
-      "efficiency_thermal_year": {
-        "default": "mdi:fire"
       }
     },
     "select": {

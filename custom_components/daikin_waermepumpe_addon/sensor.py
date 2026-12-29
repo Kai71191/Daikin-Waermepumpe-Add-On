@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTemperature
+from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -29,7 +29,7 @@ from .const import (
     ROOMS,
     WATER,
 )
-from .efficiency import KINDS, PERIODS, EfficiencyMeter
+from .efficiency import KINDS, PERIODS
 from .entity import AddonEntity
 from .manager import SLOW, SLOWEST, AddonConfigEntry, AddonManager
 from .rooms import DEW_POINT, NAME, unique_id
@@ -82,7 +82,6 @@ class AddonSensorDescription(SensorEntityDescription):
     extra: Callable[[AddonManager], dict[str, Any] | None] = lambda _: None
     # Nur mit zugeordneten Räumen
     rooms: bool = False
-    reset: Callable[[], datetime] | None = None
     pace: timedelta | None = None
 
 
@@ -122,23 +121,6 @@ def _factor(kind: str, period: str) -> AddonSensorDescription:
         extra=lambda m: {
             "vorheriger_zeitraum": m.efficiency.factor(kind, period, True)
         },
-    )
-
-
-def _heat(period: str) -> AddonSensorDescription:
-    """Wärmemenge eines Zeitraums."""
-    return AddonSensorDescription(
-        area=EFFICIENCY,
-        key=f"thermal_{period}",
-        device_class=SensorDeviceClass.ENERGY,
-        # Abtauen zieht Wärme ab, die Summe kann also kurz sinken
-        state_class=SensorStateClass.TOTAL,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=1,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        pace=SLOWEST,
-        value=lambda m, _: round(m.efficiency.heat(period), 1),
-        reset=lambda: EfficiencyMeter.start_of(period),
     )
 
 
@@ -256,7 +238,6 @@ SENSORS = (
         value=lambda m, _: m.efficiency.kind,
     ),
     *(_factor(kind, period) for kind in KINDS for period in PERIODS),
-    *(_heat(period) for period in PERIODS),
     AddonSensorDescription(
         area=LOCK,
         key="next_lock",
@@ -310,12 +291,6 @@ class AddonSensor(AddonEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Zusätzliche Angaben."""
         return self.entity_description.extra(self.manager)
-
-    @property
-    def last_reset(self) -> datetime | None:
-        """Beginn des Zählzeitraums."""
-        reset = self.entity_description.reset
-        return reset() if reset else None
 
 
 class RoomDewPoint(AddonEntity, SensorEntity):

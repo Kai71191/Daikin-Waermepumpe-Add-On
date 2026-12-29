@@ -61,7 +61,7 @@ async def test_options_remove_function(hass, plant):
 async def test_all_entities_have_texts(hass, plant):
     await plant.start()
     entries = er.async_entries_for_config_entry(er.async_get(hass), plant.entry.entry_id)
-    assert len(entries) == 79
+    assert len(entries) == 76
     icons = json.loads((ROOT / "icons.json").read_text())["entity"]
     for language in ("de", "en"):
         texts = json.loads((ROOT / "translations" / f"{language}.json").read_text())
@@ -199,7 +199,7 @@ async def test_update_from_1_0_0(hass, hass_storage, plant):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
     entry = MockConfigEntry(domain=DOMAIN, title="x", options=OPTIONS)
     entry.add_to_hass(hass)
-    for domain, key in (("select", "lock_lock_type"), ("date", "heater_start"), ("sensor", "efficiency_electric_day"), ("date", "heater_end"), ("number", "lock_release_offset"), ("sensor", "water_next_check")):
+    for domain, key in (("select", "lock_lock_type"), ("date", "heater_start"), ("sensor", "efficiency_electric_day"), ("sensor", "efficiency_thermal_year"), ("date", "heater_end"), ("number", "lock_release_offset"), ("sensor", "water_next_check")):
         registry.async_get_or_create(domain, DOMAIN, key, config_entry=entry)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -208,7 +208,7 @@ async def test_update_from_1_0_0(hass, hass_storage, plant):
     assert settings["water"]["diff"] == 4 and settings["water"]["tolerance"] == 2
     left = {e.unique_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
     assert (settings["heater"]["start"], settings["heater"]["end"]) == ("04-20", "10-05")
-    assert not left & {"efficiency_electric_day", "heater_start", "heater_end", "lock_lock_type", "lock_release_offset", "water_next_check"}
+    assert not left & {"efficiency_electric_day", "efficiency_thermal_year", "heater_start", "heater_end", "lock_lock_type", "lock_release_offset", "water_next_check"}
     assert plant.warmest() == "14:00"
 
 

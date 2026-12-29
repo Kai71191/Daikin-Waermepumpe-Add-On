@@ -463,15 +463,6 @@
             "name": "Zeitraum davor"
           }
         }
-      },
-      "efficiency_thermal_day": {
-        "name": "Wärmemenge heute"
-      },
-      "efficiency_thermal_month": {
-        "name": "Wärmemenge Monat"
-      },
-      "efficiency_thermal_year": {
-        "name": "Wärmemenge Jahr"
       }
     },
     "select": {
