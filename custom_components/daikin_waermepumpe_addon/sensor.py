@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import COMPRESSOR, HEATER, LOCK, WATER
+from .const import COMPRESSOR, CONF_DAY_TEMP, COOLING, HEATER, LOCK, WATER
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
 
@@ -43,6 +43,17 @@ HEATER_STATES = [
     "paused",
     "disabled",
     "sensor",
+    "unavailable",
+]
+
+COOLING_STATES = [
+    "cooling",
+    "cool",
+    "outside",
+    "manual",
+    "disabled",
+    "sensor",
+    "failed",
     "unavailable",
 ]
 
@@ -126,6 +137,21 @@ SENSORS = (
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda m, _: m.compressor.last_alert,
+    ),
+    AddonSensorDescription(
+        area=COOLING,
+        key="status",
+        device_class=SensorDeviceClass.ENUM,
+        options=COOLING_STATES,
+        value=lambda m, _: m.cooling.code,
+    ),
+    AddonSensorDescription(
+        area=COOLING,
+        key="day_temp",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=1,
+        value=lambda m, _: m.number(CONF_DAY_TEMP),
     ),
     AddonSensorDescription(
         area=LOCK,

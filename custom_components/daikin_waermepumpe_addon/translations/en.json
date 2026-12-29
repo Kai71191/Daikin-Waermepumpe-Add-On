@@ -21,6 +21,8 @@
           "soc": "Battery level",
           "compressor": "Compressor",
           "contact": "Room thermostat contact",
+          "mode": "Operating mode",
+          "day_temp": "Today's temperature",
           "notify": "Notify"
         },
         "data_description": {
@@ -34,6 +36,8 @@
           "soc": "Optional. Without it, only feed-in and grid draw count.",
           "compressor": "On while the compressor is running.",
           "contact": "On means locked, off means released.",
+          "mode": "Heat pump selection with the mode \"cooling\". For cooling.",
+          "day_temp": "Forecast maximum of the day. For cooling.",
           "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
         }
       }
@@ -58,6 +62,8 @@
           "soc": "Battery level",
           "compressor": "Compressor",
           "contact": "Room thermostat contact",
+          "mode": "Operating mode",
+          "day_temp": "Today's temperature",
           "notify": "Notify"
         },
         "data_description": {
@@ -71,6 +77,8 @@
           "soc": "Optional. Without it, only feed-in and grid draw count.",
           "compressor": "On while the compressor is running.",
           "contact": "On means locked, off means released.",
+          "mode": "Heat pump selection with the mode \"cooling\". For cooling.",
+          "day_temp": "Forecast maximum of the day. For cooling.",
           "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
         }
       }
@@ -88,7 +96,7 @@
         "name": "Compare outdoor temperature"
       },
       "heater_enabled": {
-        "name": "Automatic"
+        "name": "Active"
       },
       "heater_lower": {
         "name": "Lower heat pump target during the period"
@@ -100,13 +108,16 @@
         "name": "Consider battery level"
       },
       "compressor_enabled": {
-        "name": "Short-cycling detection"
+        "name": "Active"
       },
       "compressor_notify": {
         "name": "Send notification"
       },
       "lock_enabled": {
         "name": "Schedule"
+      },
+      "cooling_enabled": {
+        "name": "Active"
       }
     },
     "number": {
@@ -121,6 +132,12 @@
       },
       "heater_lower_to": {
         "name": "Heat pump target during the period"
+      },
+      "heater_start_day": {
+        "name": "Period begin day"
+      },
+      "heater_end_day": {
+        "name": "Period end day"
       },
       "heater_on_below": {
         "name": "On: water below"
@@ -151,6 +168,9 @@
       },
       "compressor_pause": {
         "name": "Notify again after"
+      },
+      "cooling_above": {
+        "name": "Cool above"
       }
     },
     "time": {
@@ -165,6 +185,12 @@
       },
       "lock_release_time": {
         "name": "Release at"
+      },
+      "cooling_from": {
+        "name": "Cool from"
+      },
+      "cooling_to": {
+        "name": "Cool until"
       }
     },
     "sensor": {
@@ -236,14 +262,67 @@
       },
       "lock_next_release": {
         "name": "Next release"
+      },
+      "cooling_status": {
+        "name": "Status",
+        "state": {
+          "cooling": "Cooling",
+          "cool": "Not needed, not warm enough",
+          "outside": "Outside cooling hours",
+          "manual": "Ended by hand, again tomorrow",
+          "disabled": "Switched off",
+          "sensor": "Temperature missing",
+          "failed": "Switching failed",
+          "unavailable": "Operating mode unavailable"
+        }
+      },
+      "cooling_day_temp": {
+        "name": "Temperature today"
       }
     },
-    "date": {
-      "heater_start": {
-        "name": "Period begin"
+    "select": {
+      "heater_start_month": {
+        "name": "Period begin month",
+        "state": {
+          "january": "January",
+          "february": "February",
+          "march": "March",
+          "april": "April",
+          "may": "May",
+          "june": "June",
+          "july": "July",
+          "august": "August",
+          "september": "September",
+          "october": "October",
+          "november": "November",
+          "december": "December"
+        }
       },
-      "heater_end": {
-        "name": "Period end"
+      "heater_end_month": {
+        "name": "Period end month",
+        "state": {
+          "january": "January",
+          "february": "February",
+          "march": "March",
+          "april": "April",
+          "may": "May",
+          "june": "June",
+          "july": "July",
+          "august": "August",
+          "september": "September",
+          "october": "October",
+          "november": "November",
+          "december": "December"
+        }
+      },
+      "cooling_after": {
+        "name": "Mode afterwards",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heating",
+          "cooling": "Cooling",
+          "summer": "Summer"
+        }
       }
     },
     "binary_sensor": {

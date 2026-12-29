@@ -30,6 +30,9 @@
       },
       "lock_enabled": {
         "default": "mdi:clock-outline"
+      },
+      "cooling_enabled": {
+        "default": "mdi:snowflake"
       }
     },
     "number": {
@@ -44,6 +47,12 @@
       },
       "heater_lower_to": {
         "default": "mdi:thermometer-low"
+      },
+      "heater_start_day": {
+        "default": "mdi:calendar-start"
+      },
+      "heater_end_day": {
+        "default": "mdi:calendar-end"
       },
       "heater_on_below": {
         "default": "mdi:thermometer-plus"
@@ -74,6 +83,9 @@
       },
       "compressor_pause": {
         "default": "mdi:bell-sleep-outline"
+      },
+      "cooling_above": {
+        "default": "mdi:thermometer-high"
       }
     },
     "time": {
@@ -88,6 +100,12 @@
       },
       "lock_release_time": {
         "default": "mdi:clock-outline"
+      },
+      "cooling_from": {
+        "default": "mdi:clock-start"
+      },
+      "cooling_to": {
+        "default": "mdi:clock-end"
       }
     },
     "sensor": {
@@ -120,14 +138,23 @@
       },
       "lock_next_release": {
         "default": "mdi:lock-open-outline"
+      },
+      "cooling_status": {
+        "default": "mdi:information-outline"
+      },
+      "cooling_day_temp": {
+        "default": "mdi:sun-thermometer-outline"
       }
     },
-    "date": {
-      "heater_start": {
+    "select": {
+      "heater_start_month": {
         "default": "mdi:calendar-start"
       },
-      "heater_end": {
+      "heater_end_month": {
         "default": "mdi:calendar-end"
+      },
+      "cooling_after": {
+        "default": "mdi:keyboard-return"
       }
     },
     "button": {

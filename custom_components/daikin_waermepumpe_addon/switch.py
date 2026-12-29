@@ -15,7 +15,7 @@ from .const import (
     CONF_SOC,
     CONF_WATER_TARGET,
     HEATER,
-    LOCK,
+    REQUIRED,
     WATER,
 )
 from .entity import AddonEntity
@@ -31,7 +31,7 @@ async def async_setup_entry(
     manager = entry.runtime_data
     entities = [
         AddonSwitch(manager, area, "enabled")
-        for area in (WATER, HEATER, COMPRESSOR, LOCK)
+        for area in REQUIRED
         if manager.ready(area)
     ]
     if manager.ready(WATER) and manager.entities[CONF_OUTDOOR]:

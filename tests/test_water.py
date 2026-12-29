@@ -5,7 +5,7 @@ async def test_starts_at_warmest_hour(plant):
     plant.set(ww_ist=45)
     await plant.start()
     assert plant.warmest() == "14:00"
-    assert plant.hass.states.get("sensor.wp_warmwasser_erwartete_temperatur").state == "7.9"
+    assert plant.hass.states.get("sensor.warmwasser_nachladen_erwartete_temperatur").state == "7.9"
     await plant.at("2026-12-30 13:59:50")
     assert not plant.presses
     await plant.at("2026-12-30 14:00:00")
@@ -228,7 +228,7 @@ async def test_not_in_heater_season(summer):
 
 async def test_target_number(plant, hass):
     await plant.start()
-    eid = "number.wp_warmwasser_soll_der_warmepumpe"
+    eid = "number.warmwasser_nachladen_soll_der_warmepumpe"
     assert hass.states.get(eid).state == "48.0"
     await hass.services.async_call("number", "set_value", {"entity_id": eid, "value": 50}, blocking=True)
     await hass.async_block_till_done()

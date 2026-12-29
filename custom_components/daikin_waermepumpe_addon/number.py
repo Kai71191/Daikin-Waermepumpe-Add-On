@@ -20,7 +20,15 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import COMPRESSOR, CONF_OUTDOOR, CONF_SOC, CONF_WATER_TARGET, HEATER, WATER
+from .const import (
+    COMPRESSOR,
+    CONF_OUTDOOR,
+    CONF_SOC,
+    CONF_WATER_TARGET,
+    COOLING,
+    HEATER,
+    WATER,
+)
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
 
@@ -86,6 +94,7 @@ NUMBERS = (
     _whole(HEATER, "delay", 0, 1800, UnitOfTime.SECONDS, 10),
     _whole(HEATER, "soc_min", 0, 100, PERCENTAGE, needs=CONF_SOC),
     _whole(HEATER, "soc_off", 0, 100, PERCENTAGE, needs=CONF_SOC),
+    _temperature(COOLING, "above", 15, 45),
     _whole(COMPRESSOR, "starts", 2, 50),
     _whole(COMPRESSOR, "minutes", 15, 1440, UnitOfTime.MINUTES, 5),
     _whole(COMPRESSOR, "pause", 1, 72, UnitOfTime.HOURS),
@@ -107,6 +116,8 @@ async def async_setup_entry(
     ]
     if manager.ready(WATER):
         entities.append(TargetNumber(manager))
+    if manager.ready(HEATER):
+        entities += [SeasonDay(manager, key) for key in ("start", "end")]
     async_add_entities(entities)
 
 
@@ -131,6 +142,31 @@ class AddonNumber(AddonEntity, NumberEntity):
         """Wert ändern."""
         new = int(value) if self.entity_description.whole else value
         await self.async_change({self.entity_description.key: new})
+
+
+class SeasonDay(AddonEntity, NumberEntity):
+    """Tag des Monats, an dem der Zeitraum beginnt oder endet."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = 1
+    _attr_native_max_value = 31
+    _attr_native_step = 1
+
+    def __init__(self, manager: AddonManager, key: str) -> None:
+        """Initialisieren."""
+        super().__init__(manager, HEATER, f"{key}_day")
+        self._key = key
+
+    @property
+    def native_value(self) -> int:
+        """Eingestellter Tag."""
+        return int(self.settings[self._key][3:])
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Tag ändern."""
+        month = self.settings[self._key][:2]
+        await self.async_change({self._key: f"{month}-{int(value):02}"})
 
 
 class TargetNumber(AddonEntity, NumberEntity):

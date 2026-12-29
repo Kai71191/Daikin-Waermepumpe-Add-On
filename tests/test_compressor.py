@@ -43,7 +43,7 @@ async def test_connection_loss_is_no_start(plant, hass):
         await plant.wait(seconds=30)
         hass.states.async_set("input_boolean.verdichter", "on")
         await plant.wait(seconds=30)
-    assert hass.states.get("sensor.wp_verdichter_starts_im_zeitraum").state == "1"
+    assert hass.states.get("sensor.takterkennung_starts_im_zeitraum").state == "1"
     assert not plant.messages
 
 
@@ -55,12 +55,12 @@ async def test_settings_and_restart(plant, hass):
     assert not plant.messages
     await plant.switch("verdichter", True)
     assert len(plant.messages) == 1 and "30 Minuten 2-mal" in plant.messages[0][2]
-    assert hass.states.get("binary_sensor.wp_verdichter_taktet").state == "on"
+    assert hass.states.get("binary_sensor.takterkennung_taktet").state == "on"
     await plant.wait(minutes=31)
-    assert hass.states.get("binary_sensor.wp_verdichter_taktet").state == "off"
-    assert hass.states.get("sensor.wp_verdichter_starts_heute").state == "2"
+    assert hass.states.get("binary_sensor.takterkennung_taktet").state == "off"
+    assert hass.states.get("sensor.takterkennung_starts_heute").state == "2"
     await plant.at("2026-12-31 00:00:10")
-    assert hass.states.get("sensor.wp_verdichter_starts_heute").state == "0"
+    assert hass.states.get("sensor.takterkennung_starts_heute").state == "0"
 
 
 async def test_disabled(plant):
@@ -82,7 +82,7 @@ async def test_without_target_shows_in_home_assistant(plant, hass):
 async def test_test_button(plant, hass):
     await plant.start()
     await hass.services.async_call("button", "press",
-        {"entity_id": "button.wp_verdichter_testmeldung_senden"}, blocking=True)
+        {"entity_id": "button.takterkennung_testmeldung_senden"}, blocking=True)
     assert plant.messages[0][1] == "Testmeldung"
 
 
@@ -92,6 +92,6 @@ async def test_only_show(plant, hass):
     for _ in range(4):
         await cycle(plant)
     assert not plant.messages
-    assert hass.states.get("binary_sensor.wp_verdichter_taktet").state == "on"
+    assert hass.states.get("binary_sensor.takterkennung_taktet").state == "on"
     await plant.change("compressor", notify=True)
     assert len(plant.messages) == 1

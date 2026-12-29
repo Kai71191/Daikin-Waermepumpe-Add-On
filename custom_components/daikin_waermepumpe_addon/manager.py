@@ -1,4 +1,4 @@
-"""Herzstück: hält die Einstellungen und stößt die vier Bereiche an.
+"""Herzstück: hält die Einstellungen und stößt die fünf Bereiche an.
 
 Alle zehn Sekunden und bei jeder wichtigen Zustandsänderung prüft jeder Bereich
 seinen Soll-Zustand neu. Verpasste Schaltungen (Neustart, Gerät nicht
@@ -43,9 +43,11 @@ from .const import (
     CONF_CONTACT,
     CONF_GRID,
     CONF_HEATER,
+    CONF_MODE,
     CONF_NOTIFY,
     CONF_WATER_BUTTON,
     CONF_WATER_TARGET,
+    COOLING,
     DOMAIN,
     ENTITY_KEYS,
     HEATER,
@@ -57,6 +59,7 @@ from .const import (
     merged,
     validate,
 )
+from .cooling import CoolingControl
 from .heater import HeaterControl
 from .lock import LockControl
 from .notifier import async_notify
@@ -69,7 +72,7 @@ type AddonConfigEntry = ConfigEntry[AddonManager]
 
 
 class AddonManager:
-    """Verwaltet Warmwasser, Heizstab, Verdichter und Sperre."""
+    """Verwaltet Warmwasser, Heizstab, Verdichter, Sperre und Kühlen."""
 
     def __init__(self, hass: HomeAssistant, entry: AddonConfigEntry) -> None:
         """Initialisieren."""
@@ -84,12 +87,14 @@ class AddonManager:
         self.water = WaterControl(self)
         self.compressor = CompressorWatch(self)
         self.lock = LockControl(self)
+        self.cooling = CoolingControl(self)
         # Der Heizstab zuerst: Das Nachladen richtet sich danach, ob er läuft.
         self._parts = {
             HEATER: self.heater,
             WATER: self.water,
             COMPRESSOR: self.compressor,
             LOCK: self.lock,
+            COOLING: self.cooling,
         }
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         self._busy = asyncio.Lock()
@@ -146,10 +151,14 @@ class AddonManager:
         data = await self._store.async_load() or {}
         self.heater.load(data.get(HEATER) or {})
         self.lock.load(data.get(LOCK) or {})
+        self.cooling.load(data.get(COOLING) or {})
+        self.settings = merged(data.get("settings"))
         await self._async_restore()
 
     async def _async_restore(self) -> None:
-        """Eigene Sperre aufheben und abgesenktes Soll zurückstellen."""
+        """Sperre und Kühlen beenden, abgesenktes Soll zurückstellen."""
+        if self.entities[CONF_MODE]:
+            await self.cooling.async_release()
         if self.entities[CONF_CONTACT]:
             await self.lock.async_release()
         await self.heater.async_restore_target()

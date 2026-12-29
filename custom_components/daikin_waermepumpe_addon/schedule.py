@@ -39,25 +39,6 @@ def in_season(start: str, end: str, day: date) -> bool:
     return today >= start or today <= end
 
 
-def _day(year: int, month_day: str) -> date:
-    month, day = map(int, month_day.split("-"))
-    try:
-        return date(year, month, day)
-    except ValueError:
-        # 29. Februar außerhalb eines Schaltjahrs
-        return date(year, month, day - 1)
-
-
-def season_dates(start: str, end: str, today: date) -> tuple[date, date]:
-    """Laufender oder, falls keiner läuft, nächster Zeitraum mit Jahr."""
-    for year in (today.year - 1, today.year, today.year + 1):
-        first = _day(year, start)
-        last = _day(year if start <= end else year + 1, end)
-        if last >= today:
-            break
-    return first, last
-
-
 def warmest(
     forecast: Iterable[dict[str, Any]], start: datetime, end: datetime, now: datetime
 ) -> tuple[datetime, float] | None:

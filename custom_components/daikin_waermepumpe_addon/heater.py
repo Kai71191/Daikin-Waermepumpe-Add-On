@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import STATE_OFF, STATE_ON
@@ -17,7 +17,7 @@ from .const import (
     CONF_WATER_TEMP,
     HEATER,
 )
-from .schedule import in_season, season_dates
+from .schedule import in_season
 
 if TYPE_CHECKING:
     from .manager import AddonManager
@@ -71,7 +71,6 @@ class HeaterControl:
         return {
             "code": self.code,
             "paused_until": self.paused_until,
-            "season": self.season_dates(now),
         }
 
     @property
@@ -85,12 +84,6 @@ class HeaterControl:
             return True
         day = dt_util.as_local(now).date()
         return in_season(self.settings["start"], self.settings["end"], day)
-
-    def season_dates(self, now: datetime) -> tuple[date, date]:
-        """Laufender oder nächster Zeitraum mit Jahr."""
-        return season_dates(
-            self.settings["start"], self.settings["end"], dt_util.as_local(now).date()
-        )
 
     def active(self, now: datetime) -> bool:
         """Ob der Heizstab zurzeit für das Warmwasser zuständig ist."""

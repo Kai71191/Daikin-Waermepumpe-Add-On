@@ -2,12 +2,13 @@
 
 Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant eingebunden ist. Getestet mit Home Assistant 2026.10.4.
 
-![Die vier Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
+![Die fünf Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
 
-- **WP Warmwasser:** lädt zum wärmsten Zeitpunkt des Tages nach, wenn das Wasser zu weit unter Soll liegt
-- **WP Heizstab:** heizt in einem wählbaren Zeitraum des Jahres mit PV-Überschuss
-- **WP Verdichter:** zählt die Verdichterstarts und meldet Takten
+- **Warmwasser nachladen:** lädt zum wärmsten Zeitpunkt des Tages nach, wenn das Wasser zu weit unter Soll liegt
+- **Heizstab Automatik:** heizt in einem wählbaren Zeitraum des Jahres mit PV-Überschuss
+- **Takterkennung:** zählt die Verdichterstarts und meldet Takten
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
+- **Kühlbetrieb:** kühlt an heißen Tagen
 
 Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
 
@@ -29,13 +30,13 @@ Den Ordner `custom_components/daikin_waermepumpe_addon` nach `/config/custom_com
 
 ### Vorhandene Automationen ablösen
 
-Eigene Automationen für Heizstab, Sperre, Nachladen und Takten vorher ausschalten. Sonst schalten beide dieselben Geräte.
+Eigene Automationen für Heizstab, Sperre, Kühlen, Nachladen und Takten vorher ausschalten. Sonst schalten beide dieselben Geräte.
 
 ## Bedienung
 
-**Einstellungen > Geräte & Dienste > Daikin Wärmepumpe Add-On** öffnen und eines der vier Geräte antippen. Änderungen gelten sofort. Die zugeordneten Entitäten, zum Beispiel den Schalter des Heizstabs, änderst du über das Zahnrad.
+**Einstellungen > Geräte & Dienste > Daikin Wärmepumpe Add-On** öffnen und eines der fünf Geräte antippen. Änderungen gelten sofort. Die zugeordneten Entitäten, zum Beispiel den Schalter des Heizstabs, änderst du über das Zahnrad. Nach einem Update sind dort neue Felder vorausgefüllt, wenn die passende Entität erkannt wird. Mit „OK“ übernehmen.
 
-## WP Warmwasser
+## Warmwasser nachladen
 
 Aus der Stundenvorhersage wird die wärmste Stunde zwischen „Nachladen frühestens“ und „Nachladen spätestens“ bestimmt und bis dahin stündlich aufgefrischt. Zu dieser Stunde wird geprüft: Liegt das Wasser mindestens „Nachladen unter Soll“ unter dem Soll, startet die Warmwasserbereitung der Wärmepumpe.
 
@@ -55,15 +56,15 @@ Aus der Stundenvorhersage wird die wärmste Stunde zwischen „Nachladen frühes
 - Ohne Vorhersage wird zur Mitte des Fensters geprüft.
 - Die Sperre ändert daran nichts, geprüft wird auch während einer Sperre.
 
-## WP Heizstab
+## Heizstab Automatik
 
 Der Heizstab geht an, wenn alle Bedingungen „Ein“ für die Dauer der Wartezeit erfüllt sind. Er geht aus, wenn das Wasser heiß genug ist oder wenn Strom aus dem Netz bezogen wird und der Akku zu leer ist.
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
-| Automatik | Ein | Schaltet die Funktion ein oder aus |
+| Aktiv | Ein | Schaltet die Funktion ein oder aus |
 | Nur im Zeitraum heizen | Ein | Aus: Der Heizstab darf das ganze Jahr laufen |
-| Zeitraum Anfang / Ende | 1. Mai / 30. September | Gilt jedes Jahr, beide Tage zählen mit. Nur Tag und Monat werden gespeichert |
+| Zeitraum Anfang / Ende (Tag und Monat) | 1. Mai / 30. September | Gilt jedes Jahr, beide Tage zählen mit. Der Zeitraum darf über den Jahreswechsel gehen |
 | Ein: Wasser unter | 47 °C | |
 | Ein: Einspeisung ab | 2500 W | |
 | Ein: Akku ab | 50 % | |
@@ -79,11 +80,11 @@ Der Heizstab geht an, wenn alle Bedingungen „Ein“ für die Dauer der Warteze
 - Die Netzleistung muss bei Einspeisung negativ sein.
 - **WP-Soll absenken:** Bleibt die Sonne länger aus, hält die Wärmepumpe das Wasser nur auf dem abgesenkten Wert. Bei dauerhaft niedrigen Temperaturen können sich Legionellen vermehren. Prüfe deshalb, ob der Legionellenschutz der Wärmepumpe aktiv ist.
 
-## WP Verdichter
+## Takterkennung
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
-| Takterkennung | Ein | Schaltet die Funktion ein oder aus |
+| Aktiv | Ein | Schaltet die Funktion ein oder aus |
 | Takten ab Anzahl Starts | 4 | So viele Starts … |
 | Takten im Zeitraum von | 120 min | … in diesem Zeitraum gelten als Takten |
 | Meldung senden | Ein | Aus: Takten wird nur angezeigt |
@@ -106,9 +107,24 @@ Kontakt ein bedeutet gesperrt, Kontakt aus bedeutet freigegeben.
 - Verpasste Schaltungen (Neustart, Kontakt nicht erreichbar) werden nachgeholt.
 - Sind beide Zeiten gleich, wird nicht gesperrt.
 
+## Kühlbetrieb
+
+Wird es heute wärmer als „Kühlen über“, stellt die Integration den Betriebsmodus zu „Kühlen von“ auf `cooling` und zu „Kühlen bis“ auf „Modus danach“.
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Aktiv | Ein | Schaltet die Funktion ein oder aus. Selbst gestartetes Kühlen wird dabei beendet |
+| Kühlen über | 30 °C | Verglichen wird mit der zugeordneten „Temperatur heute“ |
+| Kühlen von / bis | 07:00 / 20:00 | |
+| Modus danach | standby | Zur Wahl stehen die Modi der Wärmepumpe |
+
+- Steigt die Vorhersage erst nach „Kühlen von“ über den Wert, startet das Kühlen dann. Sinkt sie wieder, läuft es bis „Kühlen bis“ weiter.
+- Wählst du während der Kühlzeit von Hand einen anderen Modus, bleibt er. Am nächsten Tag kühlt die Automatik wieder.
+- Zurückgestellt wird nur, wenn die Wärmepumpe zu „Kühlen bis“ wirklich kühlt. An allen anderen Tagen bleibt der Modus unverändert.
+
 ## Entfernen
 
-Beim Deaktivieren oder Löschen wird eine laufende Sperre aufgehoben, das Soll zurückgestellt und ein selbst eingeschalteter Heizstab ausgeschaltet.
+Beim Deaktivieren oder Löschen werden eine laufende Sperre und selbst gestartetes Kühlen beendet, das Soll zurückgestellt und ein selbst eingeschalteter Heizstab ausgeschaltet.
 
 ## Tests
 

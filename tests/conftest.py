@@ -27,6 +27,8 @@ OPTIONS = {
     "soc": "sensor.akku",
     "compressor": "input_boolean.verdichter",
     "contact": "input_boolean.kontakt",
+    "mode": "input_select.modus",
+    "day_temp": "sensor.heute",
     "notify": ["service:mobile_app_kai"],
 }
 
@@ -65,8 +67,10 @@ class Plant:
             "input_boolean": {k: {} for k in ("heizstab", "verdichter", "kontakt")}})
         assert await async_setup_component(hass, "input_number", {
             "input_number": {"ww_soll": {"min": 30, "max": 60, "step": 0.5, "initial": 48}}})
+        assert await async_setup_component(hass, "input_select", {
+            "input_select": {"modus": {"options": ["standby", "heating", "cooling", "summer"], "initial": "heating"}}})
         hass.states.async_set("input_button.ww_start", "unknown")
-        self.set(ww_ist=50, netz=300, akku=80, aussen=8)
+        self.set(ww_ist=50, netz=300, akku=80, aussen=8, heute=20)
 
         async def press(call):
             if not self.press_ok:
@@ -93,7 +97,7 @@ class Plant:
         hass.services.async_register("notify", "mobile_app_kai", message)
 
     def warmest(self):
-        return self.hass.states.get("sensor.wp_warmwasser_warmster_zeitpunkt_heute").state
+        return self.hass.states.get("sensor.warmwasser_nachladen_warmster_zeitpunkt_heute").state
 
     async def start(self, _without=(), **options):
         chosen = {k: v for k, v in (OPTIONS | options).items() if k not in _without}
@@ -115,6 +119,14 @@ class Plant:
 
     def on(self, name):
         return self.hass.states.get(f"input_boolean.{name}").state == "on"
+
+    def mode(self):
+        return self.hass.states.get("input_select.modus").state
+
+    async def set_mode(self, option):
+        await self.hass.services.async_call("input_select", "select_option",
+            {"entity_id": "input_select.modus", "option": option}, blocking=True)
+        await self.hass.async_block_till_done()
 
     def target(self):
         return float(self.hass.states.get("input_number.ww_soll").state)

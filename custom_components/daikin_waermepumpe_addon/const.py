@@ -24,6 +24,8 @@ CONF_GRID = "grid"
 CONF_SOC = "soc"
 CONF_COMPRESSOR = "compressor"
 CONF_CONTACT = "contact"
+CONF_MODE = "mode"
+CONF_DAY_TEMP = "day_temp"
 CONF_NOTIFY = "notify"
 ENTITY_KEYS = (
     CONF_WATER_TEMP,
@@ -36,6 +38,8 @@ ENTITY_KEYS = (
     CONF_SOC,
     CONF_COMPRESSOR,
     CONF_CONTACT,
+    CONF_MODE,
+    CONF_DAY_TEMP,
 )
 
 # Bereiche (je ein Gerät) und was sie mindestens brauchen
@@ -43,18 +47,42 @@ WATER = "water"
 HEATER = "heater"
 COMPRESSOR = "compressor"
 LOCK = "lock"
+COOLING = "cooling"
 REQUIRED = {
     WATER: (CONF_WATER_TEMP, CONF_WATER_TARGET, CONF_WATER_BUTTON),
     HEATER: (CONF_HEATER, CONF_WATER_TEMP, CONF_GRID),
     COMPRESSOR: (CONF_COMPRESSOR,),
     LOCK: (CONF_CONTACT,),
+    COOLING: (CONF_MODE, CONF_DAY_TEMP),
 }
 DEVICE_NAMES = {
-    WATER: "WP Warmwasser",
-    HEATER: "WP Heizstab",
-    COMPRESSOR: "WP Verdichter",
+    WATER: "Warmwasser nachladen",
+    HEATER: "Heizstab Automatik",
+    COMPRESSOR: "Takterkennung",
     LOCK: "WP Sperre",
+    COOLING: "Kühlbetrieb",
 }
+
+# Modus der Wärmepumpe zum Kühlen
+MODE_COOLING = "cooling"
+
+# Schlüssel für die Übersetzung, in der Reihenfolge des Jahres
+MONTHS = (
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+# Der 29. Februar ist erlaubt und zählt nur in Schaltjahren.
+MONTH_DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     WATER: {
@@ -102,6 +130,15 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "lock": "20:00",
         "release": "07:00",
     },
+    COOLING: {
+        "enabled": True,
+        # Nur wenn es heute wärmer als dieser Wert wird
+        "above": 30.0,
+        "from": "07:00",
+        "to": "20:00",
+        # Modus nach dem Kühlen
+        "after": "standby",
+    },
 }
 
 
@@ -111,7 +148,10 @@ def _clock(value: Any) -> str:
 
 def _month_day(value: Any) -> str:
     # 2024 ist ein Schaltjahr, der 29. Februar ist also erlaubt.
-    return date.fromisoformat(f"2024-{value}").strftime("%m-%d")
+    try:
+        return date.fromisoformat(f"2024-{value}").strftime("%m-%d")
+    except ValueError as err:
+        raise vol.Invalid("Diesen Tag gibt es im gewählten Monat nicht.") from err
 
 
 def _whole(low: int, high: int) -> vol.All:
@@ -162,6 +202,15 @@ SCHEMAS: dict[str, vol.Schema] = {
         }
     ),
     LOCK: vol.Schema({"enabled": bool, "lock": _clock, "release": _clock}),
+    COOLING: vol.Schema(
+        {
+            "enabled": bool,
+            "above": _decimal(15, 45),
+            "from": _clock,
+            "to": _clock,
+            "after": vol.All(str, vol.Length(min=1)),
+        }
+    ),
 }
 
 
@@ -180,8 +229,8 @@ def merged(stored: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
 
 def validate(area: str, values: dict[str, Any]) -> None:
     """Regeln prüfen, die mehrere Werte betreffen."""
-    if area == WATER and values["to"] <= values["from"]:
-        raise vol.Invalid("„Bis“ muss nach „Von“ liegen.")
+    if area in (WATER, COOLING) and values["to"] <= values["from"]:
+        raise vol.Invalid("Das Ende muss nach dem Anfang liegen.")
     if area == HEATER:
         if values["off_above"] < values["on_below"] + 2:
             raise vol.Invalid(

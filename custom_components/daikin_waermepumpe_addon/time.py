@@ -9,7 +9,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import LOCK, WATER
+from .const import COOLING, LOCK, WATER
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
 
@@ -24,6 +24,8 @@ async def async_setup_entry(
     entities: list[TimeEntity] = []
     if manager.ready(WATER):
         entities += [SettingTime(manager, WATER, key, key) for key in ("from", "to")]
+    if manager.ready(COOLING):
+        entities += [SettingTime(manager, COOLING, key, key) for key in ("from", "to")]
     if manager.ready(LOCK):
         entities += [
             SettingTime(manager, LOCK, key, f"{key}_time")

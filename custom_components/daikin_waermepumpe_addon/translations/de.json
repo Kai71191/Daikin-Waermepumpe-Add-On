@@ -21,6 +21,8 @@
           "soc": "Ladestand Batteriespeicher",
           "compressor": "Verdichter",
           "contact": "Kontakt Raumthermostat",
+          "mode": "Betriebsmodus",
+          "day_temp": "Temperatur heute",
           "notify": "Benachrichtigung an"
         },
         "data_description": {
@@ -34,6 +36,8 @@
           "soc": "Optional. Ohne Ladestand zählen nur Einspeisung und Netzbezug.",
           "compressor": "Ein, solange der Verdichter läuft.",
           "contact": "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
+          "mode": "Auswahl der Wärmepumpe mit dem Modus „cooling“. Für den Kühlbetrieb.",
+          "day_temp": "Vorhergesagte Höchsttemperatur des Tages. Für den Kühlbetrieb.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }
       }
@@ -58,6 +62,8 @@
           "soc": "Ladestand Batteriespeicher",
           "compressor": "Verdichter",
           "contact": "Kontakt Raumthermostat",
+          "mode": "Betriebsmodus",
+          "day_temp": "Temperatur heute",
           "notify": "Benachrichtigung an"
         },
         "data_description": {
@@ -71,6 +77,8 @@
           "soc": "Optional. Ohne Ladestand zählen nur Einspeisung und Netzbezug.",
           "compressor": "Ein, solange der Verdichter läuft.",
           "contact": "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
+          "mode": "Auswahl der Wärmepumpe mit dem Modus „cooling“. Für den Kühlbetrieb.",
+          "day_temp": "Vorhergesagte Höchsttemperatur des Tages. Für den Kühlbetrieb.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }
       }
@@ -88,7 +96,7 @@
         "name": "Außentemperatur abgleichen"
       },
       "heater_enabled": {
-        "name": "Automatik"
+        "name": "Aktiv"
       },
       "heater_lower": {
         "name": "WP-Soll im Zeitraum absenken"
@@ -100,13 +108,16 @@
         "name": "Akkustand beachten"
       },
       "compressor_enabled": {
-        "name": "Takterkennung"
+        "name": "Aktiv"
       },
       "compressor_notify": {
         "name": "Meldung senden"
       },
       "lock_enabled": {
         "name": "Zeitsteuerung"
+      },
+      "cooling_enabled": {
+        "name": "Aktiv"
       }
     },
     "number": {
@@ -121,6 +132,12 @@
       },
       "heater_lower_to": {
         "name": "WP-Soll im Zeitraum"
+      },
+      "heater_start_day": {
+        "name": "Zeitraum Anfang Tag"
+      },
+      "heater_end_day": {
+        "name": "Zeitraum Ende Tag"
       },
       "heater_on_below": {
         "name": "Ein: Wasser unter"
@@ -151,6 +168,9 @@
       },
       "compressor_pause": {
         "name": "Erneut melden nach"
+      },
+      "cooling_above": {
+        "name": "Kühlen über"
       }
     },
     "time": {
@@ -165,6 +185,12 @@
       },
       "lock_release_time": {
         "name": "Freigeben um"
+      },
+      "cooling_from": {
+        "name": "Kühlen von"
+      },
+      "cooling_to": {
+        "name": "Kühlen bis"
       }
     },
     "sensor": {
@@ -236,14 +262,67 @@
       },
       "lock_next_release": {
         "name": "Nächste Freigabe"
+      },
+      "cooling_status": {
+        "name": "Status",
+        "state": {
+          "cooling": "Kühlt",
+          "cool": "Nicht nötig, nicht warm genug",
+          "outside": "Außerhalb der Kühlzeit",
+          "manual": "Von Hand beendet, morgen wieder",
+          "disabled": "Ausgeschaltet",
+          "sensor": "Temperatur fehlt",
+          "failed": "Umschalten fehlgeschlagen",
+          "unavailable": "Betriebsmodus nicht erreichbar"
+        }
+      },
+      "cooling_day_temp": {
+        "name": "Temperatur heute"
       }
     },
-    "date": {
-      "heater_start": {
-        "name": "Zeitraum Anfang"
+    "select": {
+      "heater_start_month": {
+        "name": "Zeitraum Anfang Monat",
+        "state": {
+          "january": "Januar",
+          "february": "Februar",
+          "march": "März",
+          "april": "April",
+          "may": "Mai",
+          "june": "Juni",
+          "july": "Juli",
+          "august": "August",
+          "september": "September",
+          "october": "Oktober",
+          "november": "November",
+          "december": "Dezember"
+        }
       },
-      "heater_end": {
-        "name": "Zeitraum Ende"
+      "heater_end_month": {
+        "name": "Zeitraum Ende Monat",
+        "state": {
+          "january": "Januar",
+          "february": "Februar",
+          "march": "März",
+          "april": "April",
+          "may": "Mai",
+          "june": "Juni",
+          "july": "Juli",
+          "august": "August",
+          "september": "September",
+          "october": "Oktober",
+          "november": "November",
+          "december": "Dezember"
+        }
+      },
+      "cooling_after": {
+        "name": "Modus danach",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heizen",
+          "cooling": "Kühlen",
+          "summer": "Sommer"
+        }
       }
     },
     "binary_sensor": {

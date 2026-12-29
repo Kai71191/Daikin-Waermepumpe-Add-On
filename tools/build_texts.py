@@ -55,6 +55,36 @@ ST_EN = dict(
     sensor="Value missing",
     unavailable="Heating element unavailable",
 )
+MODE_DE = dict(standby="Standby", heating="Heizen", cooling="Kühlen", summer="Sommer")
+MODE_EN = dict(standby="Standby", heating="Heating", cooling="Cooling", summer="Summer")
+COOL_DE = dict(
+    cooling="Kühlt",
+    cool="Nicht nötig, nicht warm genug",
+    outside="Außerhalb der Kühlzeit",
+    manual="Von Hand beendet, morgen wieder",
+    disabled="Ausgeschaltet",
+    sensor="Temperatur fehlt",
+    failed="Umschalten fehlgeschlagen",
+    unavailable="Betriebsmodus nicht erreichbar",
+)
+COOL_EN = dict(
+    cooling="Cooling",
+    cool="Not needed, not warm enough",
+    outside="Outside cooling hours",
+    manual="Ended by hand, again tomorrow",
+    disabled="Switched off",
+    sensor="Temperature missing",
+    failed="Switching failed",
+    unavailable="Operating mode unavailable",
+)
+KEYS = "january february march april may june july august september october november december".split()
+MO_DE = dict(
+    zip(
+        KEYS,
+        "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(),
+    )
+)
+MO_EN = {key: key.capitalize() for key in KEYS}
 R = [
     (
         "switch",
@@ -130,7 +160,7 @@ R = [
         RES_EN,
     ),
     ("sensor", "water_last_start", "mdi:history", "Letzter Start", "Last start"),
-    ("switch", "heater_enabled", "mdi:heating-coil", "Automatik", "Automatic"),
+    ("switch", "heater_enabled", "mdi:heating-coil", "Aktiv", "Active"),
     (
         "switch",
         "heater_lower",
@@ -159,8 +189,38 @@ R = [
         "Akkustand beachten",
         "Consider battery level",
     ),
-    ("date", "heater_start", "mdi:calendar-start", "Zeitraum Anfang", "Period begin"),
-    ("date", "heater_end", "mdi:calendar-end", "Zeitraum Ende", "Period end"),
+    (
+        "number",
+        "heater_start_day",
+        "mdi:calendar-start",
+        "Zeitraum Anfang Tag",
+        "Period begin day",
+    ),
+    (
+        "select",
+        "heater_start_month",
+        "mdi:calendar-start",
+        "Zeitraum Anfang Monat",
+        "Period begin month",
+        MO_DE,
+        MO_EN,
+    ),
+    (
+        "number",
+        "heater_end_day",
+        "mdi:calendar-end",
+        "Zeitraum Ende Tag",
+        "Period end day",
+    ),
+    (
+        "select",
+        "heater_end_month",
+        "mdi:calendar-end",
+        "Zeitraum Ende Monat",
+        "Period end month",
+        MO_DE,
+        MO_EN,
+    ),
     (
         "number",
         "heater_on_below",
@@ -211,8 +271,8 @@ R = [
         "switch",
         "compressor_enabled",
         "mdi:heat-pump-outline",
-        "Takterkennung",
-        "Short-cycling detection",
+        "Aktiv",
+        "Active",
     ),
     (
         "switch",
@@ -305,6 +365,35 @@ R = [
         "Nächste Freigabe",
         "Next release",
     ),
+    ("switch", "cooling_enabled", "mdi:snowflake", "Aktiv", "Active"),
+    ("number", "cooling_above", "mdi:thermometer-high", "Kühlen über", "Cool above"),
+    ("time", "cooling_from", "mdi:clock-start", "Kühlen von", "Cool from"),
+    ("time", "cooling_to", "mdi:clock-end", "Kühlen bis", "Cool until"),
+    (
+        "select",
+        "cooling_after",
+        "mdi:keyboard-return",
+        "Modus danach",
+        "Mode afterwards",
+        MODE_DE,
+        MODE_EN,
+    ),
+    (
+        "sensor",
+        "cooling_status",
+        "mdi:information-outline",
+        "Status",
+        "Status",
+        COOL_DE,
+        COOL_EN,
+    ),
+    (
+        "sensor",
+        "cooling_day_temp",
+        "mdi:sun-thermometer-outline",
+        "Temperatur heute",
+        "Temperature today",
+    ),
 ]
 F_DE = {
     "water_temp": ("Warmwasser Ist", "Aktuelle Temperatur im Speicher."),
@@ -328,6 +417,14 @@ F_DE = {
     "contact": (
         "Kontakt Raumthermostat",
         "Ein bedeutet gesperrt, Aus bedeutet freigegeben.",
+    ),
+    "mode": (
+        "Betriebsmodus",
+        "Auswahl der Wärmepumpe mit dem Modus „cooling“. Für den Kühlbetrieb.",
+    ),
+    "day_temp": (
+        "Temperatur heute",
+        "Vorhergesagte Höchsttemperatur des Tages. Für den Kühlbetrieb.",
     ),
     "notify": (
         "Benachrichtigung an",
@@ -354,6 +451,11 @@ F_EN = {
     "soc": ("Battery level", "Optional. Without it, only feed-in and grid draw count."),
     "compressor": ("Compressor", "On while the compressor is running."),
     "contact": ("Room thermostat contact", "On means locked, off means released."),
+    "mode": (
+        "Operating mode",
+        'Heat pump selection with the mode "cooling". For cooling.',
+    ),
+    "day_temp": ("Today's temperature", "Forecast maximum of the day. For cooling."),
     "notify": (
         "Notify",
         "For the short-cycling alert. Without a selection it appears in Home Assistant.",

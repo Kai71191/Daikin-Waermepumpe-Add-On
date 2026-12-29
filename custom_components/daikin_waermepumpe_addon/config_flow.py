@@ -21,8 +21,10 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_COMPRESSOR,
     CONF_CONTACT,
+    CONF_DAY_TEMP,
     CONF_GRID,
     CONF_HEATER,
+    CONF_MODE,
     CONF_NOTIFY,
     CONF_OUTDOOR,
     CONF_SOC,
@@ -49,6 +51,8 @@ _DOMAINS = {
     CONF_SOC: ["sensor", "input_number"],
     CONF_COMPRESSOR: ["binary_sensor", "input_boolean"],
     CONF_CONTACT: ["switch", "input_boolean"],
+    CONF_MODE: ["select", "input_select"],
+    CONF_DAY_TEMP: ["input_number", "sensor", "number"],
 }
 # Passt genau eine vorhandene Entität, ist sie bei der Einrichtung vorausgefüllt.
 _GUESSES = {
@@ -62,6 +66,8 @@ _GUESSES = {
     CONF_SOC: r"sensor\..+_soc_system",
     CONF_COMPRESSOR: r"binary_sensor\.daikin_can_verdichter",
     CONF_CONTACT: r"switch\.daikin_can_raumthermostat",
+    CONF_MODE: r"select\.daikin_can_betriebsmodus",
+    CONF_DAY_TEMP: r"input_number\.temperatur_heute",
 }
 
 
@@ -105,6 +111,11 @@ def _check(user_input: dict[str, Any]) -> dict[str, str]:
     return {"base": "incomplete"}
 
 
+def _complete(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Leere Felder mitspeichern, damit sie später leer bleiben."""
+    return {**dict.fromkeys(ENTITY_KEYS), **user_input}
+
+
 class AddonConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ersteinrichtung."""
 
@@ -122,7 +133,9 @@ class AddonConfigFlow(ConfigFlow, domain=DOMAIN):
         """Entitäten auswählen."""
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := _check(user_input)):
-            return self.async_create_entry(title=NAME, data={}, options=user_input)
+            return self.async_create_entry(
+                title=NAME, data={}, options=_complete(user_input)
+            )
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
@@ -142,13 +155,16 @@ class AddonOptionsFlow(OptionsFlow):
         """Auswahl anzeigen."""
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := _check(user_input)):
-            return self.async_create_entry(data=user_input)
+            return self.async_create_entry(data=_complete(user_input))
         current = self.config_entry.options
+        # Felder, die es bei der letzten Einrichtung noch nicht gab, vorausfüllen
+        guess = {k: v for k, v in _guess(self.hass).items() if k not in current}
+        known = {k: v for k, v in current.items() if v is not None}
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
                 _schema(self.hass, list(current.get(CONF_NOTIFY, []))),
-                current if user_input is None else user_input,
+                {**guess, **known} if user_input is None else user_input,
             ),
             errors=errors,
         )

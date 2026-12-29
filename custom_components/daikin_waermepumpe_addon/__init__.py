@@ -13,13 +13,15 @@ from .manager import AddonConfigEntry, AddonManager
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
-    Platform.DATE,
     Platform.NUMBER,
+    Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
     Platform.TIME,
 ]
 OLD_ENTITIES = {
+    "heater_start",
+    "heater_end",
     "lock_lock_type",
     "lock_lock_offset",
     "lock_release_type",
@@ -54,7 +56,7 @@ def _remove_unused_devices(
 
 
 def _remove_old_entities(hass: HomeAssistant, entry: AddonConfigEntry) -> None:
-    """Entitäten entfernen, die es seit 1.1.0 nicht mehr gibt."""
+    """Entitäten früherer Versionen entfernen."""
     registry = er.async_get(hass)
     for item in er.async_entries_for_config_entry(registry, entry.entry_id):
         if item.unique_id in OLD_ENTITIES:
