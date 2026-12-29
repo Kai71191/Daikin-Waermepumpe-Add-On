@@ -23,7 +23,7 @@ from .const import (
     LOGGER,
     WATER,
 )
-from .schedule import local_time, warmest
+from .schedule import hours_of, local_time, warmest
 
 if TYPE_CHECKING:
     from .manager import AddonManager
@@ -49,6 +49,8 @@ class WaterControl:
         # Ergebnis der letzten Prüfung: {"at", "code", "is", "target"}
         self.result: dict[str, Any] | None = None
         self.last_start: str | None = None
+        # Vorhersage für heute, Stunde -> Temperatur; nur für die Karte
+        self.curve: dict[str, float] = {}
         self._retry_at: datetime | None = None
         self._fetch_at: datetime | None = None
         # Höchste Außentemperatur seit Beginn der Prüfung
@@ -57,6 +59,7 @@ class WaterControl:
     def load(self, data: dict[str, Any]) -> None:
         """Gespeicherten Stand übernehmen."""
         self.plan = data.get("plan")
+        self.curve = data.get("curve") or {}
         self.result = data.get("result")
         self.last_start = data.get("last_start")
 
@@ -67,6 +70,7 @@ class WaterControl:
             "plan": self.plan,
             "result": self.result,
             "last_start": self.last_start,
+            "curve": self.curve,
         }
 
     def snapshot(self, now: datetime) -> dict[str, Any]:
@@ -78,6 +82,8 @@ class WaterControl:
             "last_start": self.last_start,
             "target": self.normal_target,
             "current": self.manager.number(CONF_WATER_TEMP),
+            "outside": self.manager.number(CONF_OUTDOOR),
+            "curve": dict(self.curve),
         }
 
     def today(self, now: datetime) -> dict[str, Any] | None:
@@ -138,14 +144,22 @@ class WaterControl:
         end = local_time(day, self.settings["to"], zone)
         if self.plan and self.plan["day"] != day.isoformat():
             self.plan = None
+            self.curve = {}
         if now < end and self._forecast_due(now):
             await self._async_plan(day, start, end, now)
+        elif not self.curve:
+            await self._async_curve(day, now)
         plan = self.plan
-        if plan is None or plan["done"] or now < self._planned(plan):
+        if plan is None or plan["done"] or now < start:
             return
         if self._retry_at and now < self._retry_at:
             return
-        code, final = await self._async_check(plan, now, end)
+        if now >= self._planned(plan):
+            code, final = await self._async_check(plan, now, end)
+        elif self._warm_already(plan, now):
+            code, final = await self._async_start(now, "early")
+        else:
+            return
         if now >= end:
             final = True
         if final or not self.result or self.result["code"] != code:
@@ -154,6 +168,7 @@ class WaterControl:
                 "code": code,
                 "is": self.manager.number(CONF_WATER_TEMP),
                 "target": self.manager.number(CONF_WATER_TARGET),
+                "outside": self.manager.number(CONF_OUTDOOR),
             }
             self.manager.save()
         plan["done"] = final
@@ -178,7 +193,10 @@ class WaterControl:
         eid = self.manager.entities[CONF_WEATHER]
         found: tuple[datetime, float | None] | None = None
         if eid:
-            found = warmest(await self._async_forecast(eid), start, end, now)
+            forecast = await self._async_forecast(eid)
+            found = warmest(forecast, start, end, now)
+            # Vergangene Stunden fehlen in neuen Vorhersagen, sie bleiben stehen
+            self.curve = {**self.curve, **hours_of(forecast, day)}
         self._fetch_at = now + (REFRESH if found or not eid else RETRY)
         if found is None:
             if self.plan or (eid and now < start):
@@ -194,6 +212,14 @@ class WaterControl:
             self.plan = planned
             self._highest = None
             self.manager.save()
+
+    async def _async_curve(self, day: date, now: datetime) -> None:
+        """Kurve für die Karte nachholen, etwa nach einer Installation am Abend."""
+        eid = self.manager.entities[CONF_WEATHER]
+        if not eid or (self._fetch_at and now < self._fetch_at):
+            return
+        self._fetch_at = now + RETRY
+        self.curve = hours_of(await self._async_forecast(eid), day)
 
     # --------------------------------------------------------------- Prüfung
 
@@ -213,7 +239,7 @@ class WaterControl:
         if manager.heater.active(now) and not self.settings["in_season"]:
             return "season", True
         if not self._warm_outside(plan, now, end):
-            return "outdoor", False
+            return ("cold", True) if now >= end else ("outdoor", False)
         if round(target - current, 2) < self.settings["diff"]:
             return "warm", True
         if manager.switch_state(CONF_HEATER):
@@ -221,11 +247,37 @@ class WaterControl:
             return "heater", False
         if now >= end:
             return "missed", True
-        if not await manager.async_press_water():
+        return await self._async_start(now, "started")
+
+    async def _async_start(self, now: datetime, code: str) -> tuple[str, bool]:
+        if not await self.manager.async_press_water():
             self._retry_at = now + timedelta(minutes=1)
             return "failed", False
         self.last_start = now.isoformat()
-        return "started", True
+        return code, True
+
+    def _warm_already(self, plan: dict[str, Any], now: datetime) -> bool:
+        """Ob vor der geplanten Stunde gestartet werden darf.
+
+        Dafür muss es draußen mindestens so warm sein wie vorhergesagt und das
+        Warmwasser weit genug unter dem Soll liegen.
+        """
+        manager = self.manager
+        outside = manager.number(CONF_OUTDOOR)
+        current = manager.number(CONF_WATER_TEMP)
+        target = manager.number(CONF_WATER_TARGET)
+        if (
+            not self.settings["early"]
+            or None in (plan["temp"], outside, current, target)
+            or manager.state(CONF_WATER_BUTTON) in (None, STATE_UNAVAILABLE)
+            or manager.switch_state(CONF_HEATER)
+            or (manager.heater.active(now) and not self.settings["in_season"])
+        ):
+            return False
+        return (
+            outside >= plan["temp"]
+            and round(target - current, 2) >= self.settings["diff"]
+        )
 
     def _warm_outside(self, plan: dict[str, Any], now: datetime, end: datetime) -> bool:
         """Ob es draußen annähernd so warm ist wie vorhergesagt.
@@ -244,10 +296,9 @@ class WaterControl:
         self._highest = (
             outside if self._highest is None else max(outside, self._highest)
         )
-        if (
-            outside >= plan["temp"] - self.settings["tolerance"]
-            or self._highest - outside >= FALLING
-            or now >= end - LAST_CALL
+        if outside >= plan["temp"] - self.settings["tolerance"] or (
+            self.settings["fallback"]
+            and (self._highest - outside >= FALLING or now >= end - LAST_CALL)
         ):
             plan["reached"] = True
             self.manager.save()
@@ -269,3 +320,35 @@ class WaterControl:
             return []
         forecast = (response or {}).get(eid) or {}
         return forecast.get("forecast") or []  # type: ignore[union-attr,return-value]
+
+    def card_data(self, now: datetime) -> dict[str, Any]:
+        """Alles für die Warmwasser-Karte."""
+        manager, settings = self.manager, self.settings
+        day = dt_util.as_local(now).date()
+        zone = dt_util.get_default_time_zone()
+        target = manager.number(CONF_WATER_TARGET)
+        plan = self.today(now) or {}
+        result = self.result
+        if result and result["at"] < local_time(day, "00:00", zone).isoformat():
+            result = None
+        return {
+            "enabled": settings["enabled"],
+            "current": manager.number(CONF_WATER_TEMP),
+            "current_entity": manager.entities[CONF_WATER_TEMP],
+            "target": target,
+            "limit": None if target is None else target - settings["diff"],
+            "outside": manager.number(CONF_OUTDOOR),
+            "outside_entity": manager.entities[CONF_OUTDOOR],
+            "expected": plan.get("temp"),
+            "at": plan.get("at"),
+            "done": plan.get("done", False),
+            "compare": settings["compare"],
+            "tolerance": settings["tolerance"],
+            "early": settings["early"],
+            "result": result,
+            "from": local_time(day, settings["from"], zone).isoformat(),
+            "to": local_time(day, settings["to"], zone).isoformat(),
+            "day_start": local_time(day, "00:00", zone).isoformat(),
+            "day_end": local_time(day + timedelta(days=1), "00:00", zone).isoformat(),
+            "curve": sorted(self.curve.items()),
+        }

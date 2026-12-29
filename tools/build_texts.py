@@ -11,6 +11,8 @@ T = (
 # platform, key, icon, de, en, states(de), states(en)
 RES_DE = dict(
     started="Wärmepumpe gestartet",
+    early="Vorzeitig gestartet",
+    cold="Nicht nachgeladen, zu kalt",
     warm="Nicht nötig, warm genug",
     outdoor="Wartet, draußen noch zu kalt",
     heater="Heizstab läuft",
@@ -21,6 +23,8 @@ RES_DE = dict(
 )
 RES_EN = dict(
     started="Heat pump started",
+    early="Started early",
+    cold="Not reheated, too cold",
     warm="Not needed, warm enough",
     outdoor="Waiting, still too cold outside",
     heater="Heating element running",
@@ -146,6 +150,27 @@ R = [
         "mdi:water-thermometer-outline",
         "{room} Taupunkt",
         "{room} dew point",
+    ),
+    (
+        "switch",
+        "water_early",
+        "mdi:clock-fast",
+        "Früher, wenn schon warm genug",
+        "Earlier if already warm enough",
+    ),
+    (
+        "switch",
+        "water_fallback",
+        "mdi:thermometer-chevron-down",
+        "Auch nachladen, wenn kälter",
+        "Reheat even if colder",
+    ),
+    (
+        "sensor",
+        "water_outside",
+        "mdi:thermometer",
+        "Außentemperatur Ist",
+        "Outdoor temperature now",
     ),
     (
         "sensor",
@@ -672,6 +697,7 @@ def texts(de):
     }
     attr = {
         "geprueft": {"name": "Geprüft" if de else "Checked"},
+        "aussen": {"name": "Außentemperatur" if de else "Outdoor temperature"},
         "ist": {"name": "Ist" if de else "Actual"},
         "soll": {"name": "Soll" if de else "Target"},
     }

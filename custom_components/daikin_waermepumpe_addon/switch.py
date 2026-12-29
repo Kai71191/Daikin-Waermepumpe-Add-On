@@ -36,7 +36,10 @@ async def async_setup_entry(
         if manager.ready(area)
     ]
     if manager.ready(WATER) and manager.entities[CONF_OUTDOOR]:
-        entities.append(AddonSwitch(manager, WATER, "compare", True))
+        entities += [
+            AddonSwitch(manager, WATER, key, True)
+            for key in ("compare", "early", "fallback")
+        ]
     if manager.ready(COOLING) and manager.rooms.ready:
         entities += [
             AddonSwitch(manager, COOLING, key, True) for key in ("guard", "notify")

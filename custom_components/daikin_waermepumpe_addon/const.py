@@ -109,6 +109,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # Erst prüfen, wenn es draußen annähernd so warm ist wie vorhergesagt
         "compare": True,
         "tolerance": 2.0,
+        # Schon vorher starten, wenn es so warm ist wie vorhergesagt
+        "early": True,
+        # Bleibt es kälter, trotzdem nachladen, sobald es nicht mehr wärmer wird
+        "fallback": True,
     },
     HEATER: {
         "enabled": True,
@@ -191,6 +195,8 @@ SCHEMAS: dict[str, vol.Schema] = {
             "in_season": bool,
             "compare": bool,
             "tolerance": _decimal(0.5, 10),
+            "early": bool,
+            "fallback": bool,
         }
     ),
     HEATER: vol.Schema(

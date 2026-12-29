@@ -260,3 +260,94 @@ async def test_planned_after_midnight_and_fixed_from_the_check(plant):
     plant.hourly[16] = 12
     await plant.at("2026-12-31 16:30:00")
     assert plant.warmest() == "15:00"
+
+
+async def test_early_when_already_as_warm_as_expected(plant):
+    plant.set(ww_ist=44, aussen=7.8)
+    await plant.start()
+    await plant.at("2026-12-30 12:00:00")
+    assert not plant.presses
+    plant.set(aussen=7.9)
+    await plant.hass.async_block_till_done()
+    assert len(plant.presses) == 1 and plant.m.water.result["code"] == "early"
+    assert plant.m.water.result["outside"] == 7.9
+    await plant.at("2026-12-30 14:00:00")
+    await plant.wait(minutes=30)
+    assert len(plant.presses) == 1 and plant.warmest() == "14:00"
+
+
+async def test_early_only_inside_the_window(plant):
+    plant.set(ww_ist=40, aussen=12)
+    await plant.start()
+    await plant.at("2026-12-30 10:59:50")
+    assert not plant.presses
+    await plant.at("2026-12-30 11:00:00")
+    assert len(plant.presses) == 1
+
+
+async def test_early_needs_cold_water(plant):
+    plant.set(ww_ist=46, aussen=12)
+    await plant.start()
+    await plant.at("2026-12-30 12:00:00")
+    assert not plant.presses and plant.m.water.result is None
+    plant.set(ww_ist=45)
+    await plant.hass.async_block_till_done()
+    assert len(plant.presses) == 1
+
+
+async def test_early_switched_off(plant):
+    plant.set(ww_ist=40, aussen=12)
+    await plant.start()
+    await plant.change("water", early=False)
+    await plant.at("2026-12-30 13:59:50")
+    assert not plant.presses
+    await plant.at("2026-12-30 14:00:00")
+    assert len(plant.presses) == 1
+
+
+async def test_early_not_while_heater_runs(summer):
+    summer.set(ww_ist=40, netz=-5000, aussen=30)
+    await summer.start()
+    await summer.wait(minutes=1)
+    await summer.at("2026-07-15 11:00:00")
+    await summer.wait(minutes=1)
+    assert summer.on("heizstab") and not summer.presses
+
+
+async def test_no_fallback_means_no_reheating_on_colder_days(plant):
+    plant.set(ww_ist=40, aussen=4)
+    await plant.start()
+    await plant.change("water", fallback=False)
+    await plant.at("2026-12-30 14:00:00")
+    plant.set(aussen=3)
+    await plant.at("2026-12-30 16:55:00")
+    assert not plant.presses and plant.m.water.result["code"] == "outdoor"
+    await plant.at("2026-12-30 17:00:00")
+    assert not plant.presses and plant.m.water.result["code"] == "cold"
+
+
+async def test_card_data(plant, hass, hass_ws_client):
+    plant.set(ww_ist=44)
+    await plant.start()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "daikin_waermepumpe_addon/water"})
+    assert (await client.receive_json())["success"]
+    data = (await client.receive_json())["event"]
+    assert (data["current"], data["target"], data["limit"], data["outside"]) == (44, 48, 45, 7)
+    assert (data["expected"], data["at"], data["done"]) == (7.9, "2026-12-30T13:00:00+00:00", False)
+    assert len(data["curve"]) == 7 and data["curve"][0] == ["2026-12-30T10:00:00+00:00", 3]
+    # Vergangene Stunden bleiben in der Kurve, auch wenn die Vorhersage sie nicht mehr liefert
+    del plant.hourly[11]
+    await plant.at("2026-12-30 12:30:00")
+    assert min(plant.m.water.curve.items()) == ("2026-12-30T10:00:00+00:00", 3)
+    await plant.at("2026-12-31 00:00:10")
+    assert plant.m.water.curve and min(plant.m.water.curve) >= "2026-12-30T23"
+
+
+async def test_curve_is_filled_when_installed_in_the_evening(plant):
+    await plant.at("2026-12-30 18:30:00")
+    plant.hourly = {19: 5, 20: 4, 21: 3}
+    await plant.start()
+    assert plant.fetches == 1 and list(plant.m.water.curve.values()) == [5, 4, 3]
+    await plant.wait(minutes=30)
+    assert plant.fetches == 1 and plant.m.water.plan is None and not plant.presses

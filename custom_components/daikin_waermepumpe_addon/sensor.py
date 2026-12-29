@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     COMPRESSOR,
     CONF_DAY_TEMP,
+    CONF_OUTDOOR,
     CONF_WATER_TEMP,
     COOLING,
     EFFICIENCY,
@@ -36,7 +37,9 @@ from .rooms import DEW_POINT, NAME, unique_id
 
 WATER_RESULTS = [
     "started",
+    "early",
     "warm",
+    "cold",
     "outdoor",
     "heater",
     "season",
@@ -82,6 +85,8 @@ class AddonSensorDescription(SensorEntityDescription):
     extra: Callable[[AddonManager], dict[str, Any] | None] = lambda _: None
     # Nur mit zugeordneten Räumen
     rooms: bool = False
+    # Nur wenn diese Entität zugeordnet ist
+    needs: str | None = None
     pace: timedelta | None = None
 
 
@@ -92,7 +97,12 @@ def _parsed(text: str | None) -> datetime | None:
 def _water_extra(manager: AddonManager) -> dict[str, Any] | None:
     if not (result := manager.water.result):
         return None
-    return {"geprueft": result["at"], "ist": result["is"], "soll": result["target"]}
+    return {
+        "geprueft": result["at"],
+        "ist": result["is"],
+        "soll": result["target"],
+        "aussen": result.get("outside"),
+    }
 
 
 def _heater_extra(manager: AddonManager) -> dict[str, Any] | None:
@@ -134,6 +144,17 @@ SENSORS = (
         suggested_display_precision=1,
         pace=SLOW,
         value=lambda m, _: m.number(CONF_WATER_TEMP),
+    ),
+    AddonSensorDescription(
+        area=WATER,
+        key="outside",
+        needs=CONF_OUTDOOR,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=1,
+        pace=SLOW,
+        value=lambda m, _: m.number(CONF_OUTDOOR),
     ),
     AddonSensorDescription(
         area=WATER,
@@ -266,6 +287,7 @@ async def async_setup_entry(
         for description in SENSORS
         if manager.ready(description.area)
         and (manager.rooms.ready or not description.rooms)
+        and (not description.needs or manager.entities[description.needs])
     )
 
 

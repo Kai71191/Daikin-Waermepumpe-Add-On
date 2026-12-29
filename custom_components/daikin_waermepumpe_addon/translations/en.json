@@ -131,6 +131,12 @@
       "water_in_season": {
         "name": "Also reheat during the heating element period"
       },
+      "water_early": {
+        "name": "Earlier if already warm enough"
+      },
+      "water_fallback": {
+        "name": "Reheat even if colder"
+      },
       "water_compare": {
         "name": "Compare outdoor temperature"
       },
@@ -251,6 +257,9 @@
       "rooms_dew_point": {
         "name": "{room} dew point"
       },
+      "water_outside": {
+        "name": "Outdoor temperature now"
+      },
       "water_current": {
         "name": "Hot water now"
       },
@@ -264,6 +273,8 @@
         "name": "Last result",
         "state": {
           "started": "Heat pump started",
+          "early": "Started early",
+          "cold": "Not reheated, too cold",
           "warm": "Not needed, warm enough",
           "outdoor": "Waiting, still too cold outside",
           "heater": "Heating element running",
@@ -275,6 +286,9 @@
         "state_attributes": {
           "geprueft": {
             "name": "Checked"
+          },
+          "aussen": {
+            "name": "Outdoor temperature"
           },
           "ist": {
             "name": "Actual"

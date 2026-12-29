@@ -79,7 +79,7 @@ class Plant:
         assert await async_setup_component(hass, "input_select", {
             "input_select": {"modus": {"options": ["standby", "heating", "cooling", "summer"], "initial": "heating"}}})
         hass.states.async_set("input_button.ww_start", "unknown")
-        self.set(ww_ist=50, netz=300, akku=80, aussen=8, heute=20,
+        self.set(ww_ist=50, netz=300, akku=80, aussen=7, heute=20,
                  vorlauf=22, waerme=0, strom=0, betriebsart="Bereitschaft",
                  bad_tp=12, flur_t=22, flur_f=50)
 

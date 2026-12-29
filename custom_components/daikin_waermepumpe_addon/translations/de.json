@@ -131,6 +131,12 @@
       "water_in_season": {
         "name": "Nachladen auch im Heizstab-Zeitraum"
       },
+      "water_early": {
+        "name": "Früher, wenn schon warm genug"
+      },
+      "water_fallback": {
+        "name": "Auch nachladen, wenn kälter"
+      },
       "water_compare": {
         "name": "Außentemperatur abgleichen"
       },
@@ -251,6 +257,9 @@
       "rooms_dew_point": {
         "name": "{room} Taupunkt"
       },
+      "water_outside": {
+        "name": "Außentemperatur Ist"
+      },
       "water_current": {
         "name": "Warmwasser Ist"
       },
@@ -264,6 +273,8 @@
         "name": "Letztes Ergebnis",
         "state": {
           "started": "Wärmepumpe gestartet",
+          "early": "Vorzeitig gestartet",
+          "cold": "Nicht nachgeladen, zu kalt",
           "warm": "Nicht nötig, warm genug",
           "outdoor": "Wartet, draußen noch zu kalt",
           "heater": "Heizstab läuft",
@@ -275,6 +286,9 @@
         "state_attributes": {
           "geprueft": {
             "name": "Geprüft"
+          },
+          "aussen": {
+            "name": "Außentemperatur"
           },
           "ist": {
             "name": "Ist"

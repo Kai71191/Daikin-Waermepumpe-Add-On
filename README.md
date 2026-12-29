@@ -10,7 +10,7 @@ Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant einge
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
 - **Kühlbetrieb:** kühlt an heißen Tagen und stoppt, bevor Kondenswasser entsteht
 - **Arbeitszahl:** Verhältnis von Wärme zu Strom je Tag, Monat und Jahr, getrennt nach Heizen, Warmwasser und Kühlen
-- **Raumkarte:** Temperatur, Feuchte und Taupunktreserve aller Räume fürs Dashboard
+- **Karten fürs Dashboard:** Raumklima mit Taupunktreserve und Warmwasser mit Tagesverlauf
 
 Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
 
@@ -48,16 +48,33 @@ Kurz nach Mitternacht wird aus der Stundenvorhersage die wärmste Stunde zwische
 | Soll der Wärmepumpe | wie in der Wärmepumpe | Ändert das Warmwasser-Soll der Wärmepumpe |
 | Nachladen unter Soll | 3 K | Ab diesem Abstand zum Soll wird nachgeladen |
 | Nachladen frühestens / spätestens | 11:00 / 17:00 | Nur in diesem Fenster wird die wärmste Stunde gesucht |
-| Außentemperatur abgleichen | Ein | Vergleicht zur geplanten Zeit die gemessene mit der erwarteten Temperatur. Erscheint nur mit zugeordneter Außentemperatur |
+| Außentemperatur abgleichen | Ein | Vergleicht zur geplanten Zeit die gemessene mit der erwarteten Temperatur |
 | Abgleich ± | 2 K | So weit darf es draußen kälter sein als erwartet |
+| Früher, wenn schon warm genug | Ein | Startet schon vor der geplanten Zeit, sobald die vorhergesagte Temperatur gemessen wird, frühestens ab „Nachladen frühestens“ |
+| Auch nachladen, wenn kälter | Ein | Bleibt es kälter als erwartet, wird trotzdem nachgeladen, sobald die Temperatur wieder fällt oder das Fenster fast vorbei ist. Aus: Dann wird an diesem Tag nicht nachgeladen |
 | Nachladen auch im Heizstab-Zeitraum | Ein | Die Wärmepumpe springt ein, wenn der Heizstab nicht läuft. Aus: Im Zeitraum heizt nur der Heizstab, und die Wärmepumpe nach ihrem eigenen Programm |
 
 - „Wärmster Zeitpunkt heute“ und „Erwartete Außentemperatur“ zeigen, wann und wie warm es voraussichtlich wird.
-- **Abgleich:** Ist es draußen kälter als erwartet, wird gewartet, bis die Temperatur im Bereich liegt. Fällt sie schon wieder um 0,5 Grad oder sind es nur noch 10 Minuten bis „Nachladen spätestens“, wird trotzdem geprüft. Ist es wärmer als erwartet, wird nicht gewartet.
+- Die Einstellungen zur Außentemperatur erscheinen nur, wenn unter „Entitäten zuordnen“ eine Außentemperatur gewählt ist.
+- Nachgeladen wird höchstens einmal am Tag, und immer nur, wenn das Wasser weit genug unter dem Soll liegt.
+- **Abgleich:** Ist es zur geplanten Zeit kälter als erwartet, wird gewartet, bis die Temperatur im Bereich liegt. Als wieder fallend gilt sie nach 0,5 Grad, als fast vorbei das Fenster 10 Minuten vor „Nachladen spätestens“.
 - Läuft der Heizstab zur geplanten Zeit, wird gewartet. Hört er vor „Nachladen spätestens“ auf und das Wasser ist noch zu kalt, startet die Wärmepumpe.
 - Ohne Vorhersage wird zur Mitte des Fensters geprüft.
 - „Warmwasser Ist“ zeigt die aktuelle Temperatur im Speicher.
 - Die Sperre ändert daran nichts, geprüft wird auch während einer Sperre.
+
+### Warmwasser-Karte
+
+```yaml
+type: custom:daikin-warmwasser-card
+titel: Warmwasser   # optional
+verlauf: true       # Tagesverlauf mit Vorhersage und Messung
+werte: true         # die beiden Bedingungen
+```
+
+![Warmwasser-Karte in drei Situationen (Beispieldaten)](docs/warmwasser.png)
+
+Grün ist der Bereich, in dem nachgeladen wird: vor der geplanten Zeit ab der vorhergesagten Temperatur, danach schon ab dem Abgleich. Die gemessene Kurve stammt aus der Aufzeichnung von Home Assistant, gespeichert wird dafür nichts zusätzlich.
 
 ## Heizstab Automatik
 
@@ -186,7 +203,7 @@ Wärme geteilt durch Strom, summiert über Tag, Monat und Jahr. Nötig sind ther
 
 Schwankende Werte werden nur in festem Takt angezeigt, damit die Datenbank von Home Assistant klein bleibt:
 
-- **Jede Minute:** Taupunkte, Taupunktreserve, „Warmwasser Ist“ und die aktuelle Arbeitszahl
+- **Jede Minute:** Taupunkte, Taupunktreserve, „Warmwasser Ist“, „Außentemperatur Ist“ und die aktuelle Arbeitszahl
 - **Alle 5 Minuten:** Arbeitszahlen für Tag, Monat und Jahr
 
 Zähler und Einstellungen liegen zusätzlich in einer kleinen Datei. Sie wird bei Änderungen, bei jedem Start und Stopp des Verdichters und im Betrieb alle 30 Minuten gespeichert. Nach einem Stromausfall fehlt also höchstens eine halbe Stunde. Geregelt wird unabhängig davon sofort, auch der Taupunktwächter.

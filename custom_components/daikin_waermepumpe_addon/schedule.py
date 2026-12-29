@@ -1,10 +1,12 @@
-"""Reine Zeitlogik, ohne Abhängigkeit von Home Assistant."""
+"""Reine Zeitlogik."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from typing import Any
+
+from homeassistant.util import dt as dt_util
 
 type Window = tuple[datetime, datetime]
 
@@ -39,6 +41,27 @@ def in_season(start: str, end: str, day: date) -> bool:
     return today >= start or today <= end
 
 
+def _points(forecast: Iterable[dict[str, Any]]) -> Iterator[tuple[datetime, float]]:
+    """Gültige Stunden der Vorhersage in UTC."""
+    for item in forecast:
+        try:
+            at = datetime.fromisoformat(str(item["datetime"]))
+            temp = float(item["temperature"])
+        except KeyError, TypeError, ValueError:
+            continue
+        yield (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(UTC), temp
+
+
+def hours_of(forecast: Iterable[dict[str, Any]], day: date) -> dict[str, float]:
+    """Vorhersagestunden eines Ortstags."""
+    zone = dt_util.get_default_time_zone()
+    return {
+        at.isoformat(): temp
+        for at, temp in _points(forecast)
+        if at.astimezone(zone).date() == day
+    }
+
+
 def warmest(
     forecast: Iterable[dict[str, Any]], start: datetime, end: datetime, now: datetime
 ) -> tuple[datetime, float] | None:
@@ -47,15 +70,7 @@ def warmest(
     Bereits vergangene Stunden zählen nicht mit.
     """
     best: tuple[datetime, float] | None = None
-    for item in forecast:
-        try:
-            at = datetime.fromisoformat(str(item["datetime"]))
-            temp = float(item["temperature"])
-        except KeyError, TypeError, ValueError:
-            continue
-        if at.tzinfo is None:
-            at = at.replace(tzinfo=UTC)
-        at = at.astimezone(UTC)
+    for at, temp in _points(forecast):
         if not start <= at < end or at + timedelta(hours=1) <= now:
             continue
         if best is None or temp > best[1]:

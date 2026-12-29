@@ -7,6 +7,12 @@
       "water_in_season": {
         "default": "mdi:weather-partly-cloudy"
       },
+      "water_early": {
+        "default": "mdi:clock-fast"
+      },
+      "water_fallback": {
+        "default": "mdi:thermometer-chevron-down"
+      },
       "water_compare": {
         "default": "mdi:thermometer-check"
       },
@@ -126,6 +132,9 @@
     "sensor": {
       "rooms_dew_point": {
         "default": "mdi:water-thermometer-outline"
+      },
+      "water_outside": {
+        "default": "mdi:thermometer"
       },
       "water_current": {
         "default": "mdi:thermometer-water"
