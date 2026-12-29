@@ -142,6 +142,13 @@ R = [
     ("time", "water_to", "mdi:clock-end", "Nachladen spätestens", "Reheat not after"),
     (
         "sensor",
+        "water_current",
+        "mdi:thermometer-water",
+        "Warmwasser Ist",
+        "Hot water now",
+    ),
+    (
+        "sensor",
         "water_warmest",
         "mdi:weather-sunny",
         "Wärmster Zeitpunkt heute",
@@ -151,8 +158,8 @@ R = [
         "sensor",
         "water_expected",
         "mdi:sun-thermometer-outline",
-        "Erwartete Temperatur",
-        "Expected temperature",
+        "Erwartete Außentemperatur",
+        "Expected outdoor temperature",
     ),
     (
         "switch",

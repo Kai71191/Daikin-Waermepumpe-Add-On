@@ -18,7 +18,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import COMPRESSOR, CONF_DAY_TEMP, COOLING, EFFICIENCY, HEATER, LOCK, WATER
+from .const import (
+    COMPRESSOR,
+    CONF_DAY_TEMP,
+    CONF_WATER_TEMP,
+    COOLING,
+    EFFICIENCY,
+    HEATER,
+    LOCK,
+    WATER,
+)
 from .efficiency import KINDS, PERIODS, EfficiencyMeter
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
@@ -137,6 +146,15 @@ def _energy(key: str, period: str) -> AddonSensorDescription:
 
 
 SENSORS = (
+    AddonSensorDescription(
+        area=WATER,
+        key="current",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=1,
+        value=lambda m, _: m.number(CONF_WATER_TEMP),
+    ),
     AddonSensorDescription(
         area=WATER,
         key="warmest",

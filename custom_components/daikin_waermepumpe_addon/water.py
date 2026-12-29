@@ -77,6 +77,7 @@ class WaterControl:
             "result": self.result,
             "last_start": self.last_start,
             "target": self.normal_target,
+            "current": self.manager.number(CONF_WATER_TEMP),
         }
 
     def today(self, now: datetime) -> dict[str, Any] | None:

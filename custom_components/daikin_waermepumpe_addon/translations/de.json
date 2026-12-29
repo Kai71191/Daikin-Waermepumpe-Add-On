@@ -248,11 +248,14 @@
       }
     },
     "sensor": {
+      "water_current": {
+        "name": "Warmwasser Ist"
+      },
       "water_warmest": {
         "name": "Wärmster Zeitpunkt heute"
       },
       "water_expected": {
-        "name": "Erwartete Temperatur"
+        "name": "Erwartete Außentemperatur"
       },
       "water_result": {
         "name": "Letztes Ergebnis",

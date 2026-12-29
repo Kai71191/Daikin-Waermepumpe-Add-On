@@ -124,6 +124,9 @@
       }
     },
     "sensor": {
+      "water_current": {
+        "default": "mdi:thermometer-water"
+      },
       "water_warmest": {
         "default": "mdi:weather-sunny"
       },

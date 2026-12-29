@@ -61,7 +61,7 @@ async def test_options_remove_function(hass, plant):
 async def test_all_entities_have_texts(hass, plant):
     await plant.start()
     entries = er.async_entries_for_config_entry(er.async_get(hass), plant.entry.entry_id)
-    assert len(entries) == 79
+    assert len(entries) == 80
     icons = json.loads((ROOT / "icons.json").read_text())["entity"]
     for language in ("de", "en"):
         texts = json.loads((ROOT / "translations" / f"{language}.json").read_text())

@@ -5,7 +5,7 @@ async def test_starts_at_warmest_hour(plant):
     plant.set(ww_ist=45)
     await plant.start()
     assert plant.warmest() == "14:00"
-    assert plant.hass.states.get("sensor.warmwasser_nachladen_erwartete_temperatur").state == "7.9"
+    assert plant.hass.states.get("sensor.warmwasser_nachladen_erwartete_aussentemperatur").state == "7.9"
     await plant.at("2026-12-30 13:59:50")
     assert not plant.presses
     await plant.at("2026-12-30 14:00:00")
@@ -234,3 +234,29 @@ async def test_target_number(plant, hass):
     await hass.async_block_till_done()
     assert plant.target() == 50 and hass.states.get(eid).state == "50.0"
     assert hass.states.get(eid).attributes["max"] == 60
+
+
+async def test_current_temperature(plant, hass):
+    await plant.start()
+    eid = "sensor.warmwasser_nachladen_warmwasser_ist"
+    assert hass.states.get(eid).state == "50.0"
+    plant.set(ww_ist=43.6)
+    await hass.async_block_till_done()
+    assert hass.states.get(eid).state == "43.6"
+    plant.set(ww_ist="unavailable")
+    await hass.async_block_till_done()
+    assert hass.states.get(eid).state == "unknown"
+
+
+async def test_planned_after_midnight_and_fixed_from_the_check(plant):
+    """Der Plan steht kurz nach Mitternacht und ändert sich nur bis zur Prüfung."""
+    await plant.start()
+    await plant.at("2026-12-31 00:00:10")
+    assert plant.warmest() == "14:00" and plant.m.water.plan["day"] == "2026-12-31"
+    plant.hourly[15] = 9
+    await plant.at("2026-12-31 13:00:20")
+    assert plant.warmest() == "15:00"
+    await plant.at("2026-12-31 15:00:00")
+    plant.hourly[16] = 12
+    await plant.at("2026-12-31 16:30:00")
+    assert plant.warmest() == "15:00"

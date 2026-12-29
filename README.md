@@ -40,7 +40,7 @@ Eigene Automationen für Heizstab, Sperre, Kühlen, Nachladen und Takten vorher 
 
 ## Warmwasser nachladen
 
-Aus der Stundenvorhersage wird die wärmste Stunde zwischen „Nachladen frühestens“ und „Nachladen spätestens“ bestimmt und bis dahin stündlich aufgefrischt. Zu dieser Stunde wird geprüft: Liegt das Wasser mindestens „Nachladen unter Soll“ unter dem Soll, startet die Warmwasserbereitung der Wärmepumpe.
+Kurz nach Mitternacht wird aus der Stundenvorhersage die wärmste Stunde zwischen „Nachladen frühestens“ und „Nachladen spätestens“ bestimmt. Bis dahin wird sie stündlich aufgefrischt und kann sich noch verschieben. Zu dieser Stunde wird geprüft: Liegt das Wasser mindestens „Nachladen unter Soll“ unter dem Soll, startet die Warmwasserbereitung der Wärmepumpe.
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
@@ -52,10 +52,11 @@ Aus der Stundenvorhersage wird die wärmste Stunde zwischen „Nachladen frühes
 | Abgleich ± | 2 K | So weit darf es draußen kälter sein als erwartet |
 | Nachladen auch im Heizstab-Zeitraum | Ein | Die Wärmepumpe springt ein, wenn der Heizstab nicht läuft. Aus: Im Zeitraum heizt nur der Heizstab, und die Wärmepumpe nach ihrem eigenen Programm |
 
-- „Wärmster Zeitpunkt heute“ und „Erwartete Temperatur“ zeigen, wann und wie warm es voraussichtlich wird.
+- „Wärmster Zeitpunkt heute“ und „Erwartete Außentemperatur“ zeigen, wann und wie warm es voraussichtlich wird.
 - **Abgleich:** Ist es draußen kälter als erwartet, wird gewartet, bis die Temperatur im Bereich liegt. Fällt sie schon wieder um 0,5 Grad oder sind es nur noch 10 Minuten bis „Nachladen spätestens“, wird trotzdem geprüft. Ist es wärmer als erwartet, wird nicht gewartet.
 - Läuft der Heizstab zur geplanten Zeit, wird gewartet. Hört er vor „Nachladen spätestens“ auf und das Wasser ist noch zu kalt, startet die Wärmepumpe.
 - Ohne Vorhersage wird zur Mitte des Fensters geprüft.
+- „Warmwasser Ist“ zeigt die aktuelle Temperatur im Speicher.
 - Die Sperre ändert daran nichts, geprüft wird auch während einer Sperre.
 
 ## Heizstab Automatik
