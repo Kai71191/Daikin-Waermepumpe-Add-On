@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -19,6 +20,8 @@ class AddonEntity(Entity):
 
     _attr_has_entity_name = True
     _attr_should_poll = False
+    # Fester Takt für schwankende Werte, sonst bei jeder Änderung
+    pace: timedelta | None = None
 
     def __init__(self, manager: AddonManager, area: str, key: str) -> None:
         """Initialisieren."""
@@ -46,4 +49,6 @@ class AddonEntity(Entity):
 
     async def async_added_to_hass(self) -> None:
         """Bei Änderungen aktualisieren."""
-        self.async_on_remove(self.manager.async_add_listener(self.async_write_ha_state))
+        self.async_on_remove(
+            self.manager.async_add_listener(self.async_write_ha_state, self.pace)
+        )

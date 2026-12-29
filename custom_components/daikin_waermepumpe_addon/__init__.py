@@ -36,6 +36,9 @@ PLATFORMS = [
     Platform.TIME,
 ]
 OLD_ENTITIES = {
+    "efficiency_electric_day",
+    "efficiency_electric_month",
+    "efficiency_electric_year",
     "heater_start",
     "heater_end",
     "lock_lock_type",

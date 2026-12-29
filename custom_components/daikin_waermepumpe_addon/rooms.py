@@ -176,11 +176,6 @@ class Rooms:
             for key, value in values.items()
         }
 
-    def reserve(self, room: dict[str, Any]) -> float | None:
-        """Abstand des Vorlaufs zum Taupunkt dieses Raums."""
-        flow, point = self.manager.number(CONF_FLOW), self.values(room)[DEW_POINT]
-        return None if flow is None or point is None else round(flow - point, 1)
-
     def sensor(self, room: dict[str, Any]) -> str | None:
         """Taupunkt-Sensor, den die Integration für den Raum anlegt."""
         return er.async_get(self.manager.hass).async_get_entity_id(

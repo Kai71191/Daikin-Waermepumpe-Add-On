@@ -152,7 +152,7 @@ Räume legst du über das Zahnrad an, einzeln unter „Räume bearbeiten“ oder
   feuchte: sensor.bad_luftfeuchtigkeit
 ```
 
-- Den Taupunkt berechnet die Integration. Je Raum entsteht im Gerät „Räume“ ein Sensor, zum Beispiel `sensor.raume_bad_taupunkt`. Der Abstand zum Vorlauf steht in den Attributen.
+- Den Taupunkt berechnet die Integration. Je Raum entsteht im Gerät „Räume“ ein Sensor, zum Beispiel `sensor.raume_bad_taupunkt`.
 - Sind noch keine Räume eingetragen, schlägt „Räume bearbeiten“ passende aus deinen Bereichen vor. Erkannt wird ein Bereich, wenn dort Temperatur und Luftfeuchte hinterlegt sind oder genau ein Gerät beides misst.
 - Eine zusätzliche Zeile `taupunkt` mit einem eigenen Sensor ist möglich. Er wird nur genutzt, wenn Temperatur oder Feuchte fehlen.
 
@@ -173,12 +173,23 @@ legende: true         # Erklärung zum Balken
 
 Wärme geteilt durch Strom, summiert über Tag, Monat und Jahr. Nötig sind thermische Leistung, elektrische Leistung und der Verdichter. Mit der Betriebsart wird nach Heizen, Warmwasser und Kühlen getrennt.
 
-- Gezählt wird nur bei laufendem Verdichter. Der Strom bei stehendem Verdichter steckt in „Strommenge“, aber nicht in der Arbeitszahl.
+- Gezählt wird nur bei laufendem Verdichter.
+- Die Wärmemenge ist die thermische Leistung mal Zeit, laufend aufsummiert: 6 kW über eine halbe Stunde sind 3 kWh.
+- „Aktuell“ ist der Mittelwert der letzten Minute.
 - „Gesamt“ umfasst alles außer Kühlen.
 - Abtauen entzieht dem Haus Wärme und wird beim Heizen abgezogen.
 - Gezählt wird ab der Installation, frühere Werte fehlen. Unter 0,1 kWh Strom zeigt der Sensor noch nichts.
 - Lücken über zwei Minuten, zum Beispiel bei einem Neustart, werden ausgelassen.
 - Den Wert des Zeitraums davor findest du in den Attributen.
+
+## Schreibvorgänge
+
+Schwankende Werte werden nur in festem Takt angezeigt, damit die Datenbank von Home Assistant klein bleibt:
+
+- **Jede Minute:** Taupunkte, Taupunktreserve, „Warmwasser Ist“ und die aktuelle Arbeitszahl
+- **Alle 5 Minuten:** Arbeitszahlen und Wärmemengen der Zeiträume
+
+Zähler und Einstellungen liegen zusätzlich in einer kleinen Datei. Sie wird bei Änderungen, bei jedem Start und Stopp des Verdichters und im Betrieb alle 30 Minuten gespeichert. Nach einem Stromausfall fehlt also höchstens eine halbe Stunde. Geregelt wird unabhängig davon sofort, auch der Taupunktwächter.
 
 ## Entfernen
 

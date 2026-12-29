@@ -76,6 +76,10 @@ from .water import WaterControl
 
 SAVE_DELAY = 2
 INTERVAL = timedelta(seconds=10)
+# Laufend schwankende Werte erscheinen nur in diesem Takt. Das schont die
+# Datenbank und damit den Datenträger; geregelt wird weiterhin sofort.
+SLOW = timedelta(minutes=1)
+SLOWEST = timedelta(minutes=5)
 
 type AddonConfigEntry = ConfigEntry[AddonManager]
 
@@ -111,6 +115,11 @@ class AddonManager:
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         self._busy = asyncio.Lock()
         self._listeners: set[Callable[[], None]] = set()
+        self._paced: dict[timedelta, set[Callable[[], None]]] = {
+            SLOW: set(),
+            SLOWEST: set(),
+        }
+        self._paced_at: dict[timedelta, datetime] = {}
         self._unsub: list[Callable[[], None]] = []
         self._shown: dict[str, Any] | None = None
         self._started = False
@@ -179,6 +188,7 @@ class AddonManager:
     async def _on_started(self, _hass: HomeAssistant) -> None:
         self._started = True
         await self.async_evaluate()
+        self.show_paced()
 
     async def _stopping(self, _event: Event) -> None:
         """Ohne Home Assistant überwacht niemand den Heizstab."""
@@ -280,6 +290,7 @@ class AddonManager:
                     # Ein Fehler darf die übrigen Bereiche nicht anhalten.
                     LOGGER.exception("Prüfung von %s fehlgeschlagen", area)
         self.publish()
+        self.show_paced(dt_util.utcnow())
 
     @callback
     def publish(self) -> None:
@@ -293,10 +304,26 @@ class AddonManager:
             listener()
 
     @callback
-    def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
-        """Entität bei Änderungen benachrichtigen."""
-        self._listeners.add(listener)
-        return lambda: self._listeners.discard(listener)
+    def show_paced(self, now: datetime | None = None) -> None:
+        """Schwankende Werte anzeigen, ohne Zeitangabe sofort alle."""
+        for pace, listeners in self._paced.items():
+            last = self._paced_at.get(pace)
+            if now and last and now - last < pace:
+                continue
+            self._paced_at[pace] = now or dt_util.utcnow()
+            if pace == SLOW:
+                self.efficiency.refresh()
+            for listener in list(listeners):
+                listener()
+
+    @callback
+    def async_add_listener(
+        self, listener: Callable[[], None], pace: timedelta | None = None
+    ) -> Callable[[], None]:
+        """Entität bei Änderungen oder nur in einem festen Takt benachrichtigen."""
+        listeners = self._paced[pace] if pace else self._listeners
+        listeners.add(listener)
+        return lambda: listeners.discard(listener)
 
     def snapshot(self) -> dict[str, Any]:
         """Alles, was die Entitäten anzeigen."""
@@ -401,3 +428,4 @@ class AddonManager:
         self._parts[area].settings_changed(changes)
         self.save()
         await self.async_evaluate()
+        self.show_paced()

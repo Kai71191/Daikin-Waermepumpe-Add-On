@@ -487,7 +487,6 @@ R = [
             ("water", "mdi:water-boiler", "Warmwasser", "Hot water"),
             ("cool", "mdi:snowflake", "Kühlen", "Cooling"),
             ("thermal", "mdi:fire", "Wärmemenge", "Heat"),
-            ("electric", "mdi:lightning-bolt", "Strommenge", "Electricity"),
         )
         for period, pde, pen in (
             ("day", "heute", "today"),
@@ -682,8 +681,6 @@ def texts(de):
         "pause_bis": {"name": "Pause bis" if de else "Paused until"}
     }
     names = {
-        "waerme_kwh": ("Wärme (kWh)", "Heat (kWh)"),
-        "strom_kwh": ("Strom (kWh)", "Electricity (kWh)"),
         "vorheriger_zeitraum": ("Zeitraum davor", "Previous period"),
     }
     for key, value in ent["sensor"].items():
@@ -698,11 +695,7 @@ def texts(de):
             value["state_attributes"] = {
                 k: {"name": v[0 if de else 1]} for k, v in names.items()
             }
-    ent["sensor"]["rooms_dew_point"]["state_attributes"] = {
-        "reserve": {"name": "Abstand zum Vorlauf (K)" if de else "Distance to flow (K)"}
-    }
     ent["sensor"]["cooling_reserve"]["state_attributes"] = {
-        "vorlauf": {"name": "Vorlauf" if de else "Flow temperature"},
         "taupunkt": {"name": "Höchster Taupunkt" if de else "Highest dew point"},
         "ohne_daten": {"name": "Räume ohne Daten" if de else "Rooms without data"},
     }

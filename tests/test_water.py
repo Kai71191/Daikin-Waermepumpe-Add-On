@@ -241,10 +241,10 @@ async def test_current_temperature(plant, hass):
     eid = "sensor.warmwasser_nachladen_warmwasser_ist"
     assert hass.states.get(eid).state == "50.0"
     plant.set(ww_ist=43.6)
-    await hass.async_block_till_done()
+    await plant.wait(minutes=1)
     assert hass.states.get(eid).state == "43.6"
     plant.set(ww_ist="unavailable")
-    await hass.async_block_till_done()
+    await plant.wait(minutes=1)
     assert hass.states.get(eid).state == "unknown"
 
 

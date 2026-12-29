@@ -222,15 +222,6 @@
       },
       "efficiency_thermal_year": {
         "default": "mdi:fire"
-      },
-      "efficiency_electric_day": {
-        "default": "mdi:lightning-bolt"
-      },
-      "efficiency_electric_month": {
-        "default": "mdi:lightning-bolt"
-      },
-      "efficiency_electric_year": {
-        "default": "mdi:lightning-bolt"
       }
     },
     "select": {

@@ -35,7 +35,8 @@ async def test_split_by_operation(plant, hass):
     # (6 + 2,5) / (1,5 + 1)
     assert float(value(hass, "gesamt_heute")) == pytest.approx(3.4, abs=0.01)
     assert float(value(hass, "gesamt_jahr")) == pytest.approx(3.4, abs=0.01)
-    assert hass.states.get("sensor.arbeitszahl_gesamt_heute").attributes["waerme_kwh"] == 8.5
+    assert float(value(hass, "warmemenge_heute")) == 8.5
+    assert hass.states.get("sensor.arbeitszahl_strommenge_heute") is None
 
 
 async def test_only_with_running_compressor(plant, hass):
@@ -45,7 +46,6 @@ async def test_only_with_running_compressor(plant, hass):
     await plant.wait(hours=2)
     assert float(value(hass, "gesamt_heute")) == 4
     assert value(hass, "aktuell") == "unknown" and value(hass, "zahlt_gerade_als") == "idle"
-    assert float(value(hass, "strommenge_heute")) == pytest.approx(1.06, abs=0.01)
     assert float(value(hass, "warmemenge_heute")) == 4
 
 
@@ -90,7 +90,7 @@ async def test_new_day_month_year(plant, hass):
     assert value(hass, "gesamt_monat") == "unknown" and value(hass, "gesamt_jahr") == "unknown"
     state = hass.states.get("sensor.arbeitszahl_gesamt_jahr")
     assert state.attributes["vorheriger_zeitraum"] == 4
-    assert hass.states.get("sensor.arbeitszahl_strommenge_jahr").attributes["last_reset"] == "2027-01-01T00:00:00+01:00"
+    assert hass.states.get("sensor.arbeitszahl_warmemenge_jahr").attributes["last_reset"] == "2027-01-01T00:00:00+01:00"
 
 
 async def test_restart_keeps_sums_and_skips_the_gap(plant, hass):
@@ -102,13 +102,48 @@ async def test_restart_keeps_sums_and_skips_the_gap(plant, hass):
     await plant.at("2026-12-30 15:00:00")
     await hass.config_entries.async_setup(plant.entry.entry_id)
     await plant.wait(minutes=30)
-    assert float(value(hass, "strommenge_heute")) == pytest.approx(1, abs=0.02)
+    await plant.wait(minutes=5)
+    assert plant.m.efficiency.sums("heat", "day")[1] == pytest.approx(1.08, abs=0.02)
+    assert float(value(hass, "warmemenge_heute")) == pytest.approx(4.3, abs=0.1)
 
 
 async def test_missing_values_and_switch(plant, hass):
     await plant.start()
     await run(plant, "Heizen", "unavailable", 1000, minutes=30)
-    assert float(value(hass, "strommenge_heute")) == pytest.approx(0, abs=0.01)
+    assert plant.m.efficiency.sums("heat", "day") == (0, 0)
     await plant.change("efficiency", enabled=False)
     await run(plant, "Heizen", 4000, 1000, minutes=30)
     assert value(hass, "gesamt_heute") == "unknown"
+
+
+async def test_current_is_the_mean_of_a_minute(plant, hass):
+    await plant.start()
+    plant.set(betriebsart="Heizen", strom=1000, waerme=4000)
+    await plant.switch("verdichter", True)
+    await plant.wait(minutes=2)
+    for _ in range(6):
+        plant.set(waerme=3000)
+        await plant.wait(seconds=10)
+        plant.set(waerme=5000)
+        await plant.wait(seconds=10)
+    assert 3.6 <= float(value(hass, "aktuell")) <= 4.4
+    await plant.switch("verdichter", False)
+    await plant.wait(minutes=1)
+    assert value(hass, "aktuell") == "unknown"
+
+
+async def test_few_writes(plant, hass):
+    """Schwankende Messwerte dürfen die Datenbank nicht füllen."""
+    from homeassistant.helpers import entity_registry as er
+    from .conftest import DOMAIN
+    await plant.start()
+    plant.set(betriebsart="Heizen")
+    await plant.switch("verdichter", True)
+    await plant.wait(minutes=5)
+    ours = {e.entity_id for e in er.async_get(hass).entities.values() if e.platform == DOMAIN}
+    rows = []
+    hass.bus.async_listen("state_changed", lambda e: rows.append(e.data["entity_id"]) if e.data["entity_id"] in ours else None)
+    for step in range(360):
+        plant.set(waerme=6000 + step % 7 * 50, strom=1400 + step % 5 * 20, vorlauf=32 + step % 9 / 10, netz=step % 11 * 90)
+        await plant.wait(seconds=10)
+    assert len(rows) < 330

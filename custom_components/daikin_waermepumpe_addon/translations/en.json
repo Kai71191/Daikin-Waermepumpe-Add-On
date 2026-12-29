@@ -249,12 +249,7 @@
     },
     "sensor": {
       "rooms_dew_point": {
-        "name": "{room} dew point",
-        "state_attributes": {
-          "reserve": {
-            "name": "Distance to flow (K)"
-          }
-        }
+        "name": "{room} dew point"
       },
       "water_current": {
         "name": "Hot water now"
@@ -349,9 +344,6 @@
       "cooling_reserve": {
         "name": "Dew point reserve",
         "state_attributes": {
-          "vorlauf": {
-            "name": "Flow temperature"
-          },
           "taupunkt": {
             "name": "Highest dew point"
           },
@@ -379,12 +371,6 @@
       "efficiency_total_day": {
         "name": "Total today",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -393,12 +379,6 @@
       "efficiency_total_month": {
         "name": "Total month",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -407,12 +387,6 @@
       "efficiency_total_year": {
         "name": "Total year",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -421,12 +395,6 @@
       "efficiency_heat_day": {
         "name": "Heating today",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -435,12 +403,6 @@
       "efficiency_heat_month": {
         "name": "Heating month",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -449,12 +411,6 @@
       "efficiency_heat_year": {
         "name": "Heating year",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -463,12 +419,6 @@
       "efficiency_water_day": {
         "name": "Hot water today",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -477,12 +427,6 @@
       "efficiency_water_month": {
         "name": "Hot water month",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -491,12 +435,6 @@
       "efficiency_water_year": {
         "name": "Hot water year",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -505,12 +443,6 @@
       "efficiency_cool_day": {
         "name": "Cooling today",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -519,12 +451,6 @@
       "efficiency_cool_month": {
         "name": "Cooling month",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -533,12 +459,6 @@
       "efficiency_cool_year": {
         "name": "Cooling year",
         "state_attributes": {
-          "waerme_kwh": {
-            "name": "Heat (kWh)"
-          },
-          "strom_kwh": {
-            "name": "Electricity (kWh)"
-          },
           "vorheriger_zeitraum": {
             "name": "Previous period"
           }
@@ -552,15 +472,6 @@
       },
       "efficiency_thermal_year": {
         "name": "Heat year"
-      },
-      "efficiency_electric_day": {
-        "name": "Electricity today"
-      },
-      "efficiency_electric_month": {
-        "name": "Electricity month"
-      },
-      "efficiency_electric_year": {
-        "name": "Electricity year"
       }
     },
     "select": {

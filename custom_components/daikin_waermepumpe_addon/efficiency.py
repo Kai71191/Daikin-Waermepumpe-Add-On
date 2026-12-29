@@ -1,7 +1,6 @@
 """Arbeitszahl aus Wärme- und Strommenge.
 
-Gezählt wird nur, solange der Verdichter läuft. Der Strom bei stehendem
-Verdichter wird getrennt mitgeschrieben und fließt nicht in die Arbeitszahl ein.
+Gezählt wird nur, solange der Verdichter läuft.
 """
 
 from __future__ import annotations
@@ -30,7 +29,8 @@ PERIODS = ("day", "month", "year")
 
 # Längere Lücken (Neustart, Ausfall) werden nicht hochgerechnet
 MAX_GAP = 120
-SAVE_EVERY = timedelta(minutes=5)
+# Zusätzlich wird bei jedem Start und Stopp des Verdichters gesichert
+SAVE_EVERY = timedelta(minutes=30)
 # Darunter wäre das Verhältnis noch Zufall
 MIN_ENERGY = 0.1
 MIN_POWER = 100
@@ -54,7 +54,7 @@ def classify(state: str | None) -> str:
 
 
 def _empty(key: str) -> dict[str, Any]:
-    return {"key": key, **{k: [0.0, 0.0] for k in (HEAT, WATER, COOL, OTHER, IDLE)}}
+    return {"key": key, **{k: [0.0, 0.0] for k in (HEAT, WATER, COOL, OTHER)}}
 
 
 class EfficiencyMeter:
@@ -69,6 +69,10 @@ class EfficiencyMeter:
         self._held: tuple[str, float, float] | None = None
         self._last: datetime | None = None
         self._saved: datetime | None = None
+        self._dirty = False
+        # Wärme und Strom seit der letzten Anzeige der aktuellen Leistungszahl
+        self._recent = [0.0, 0.0]
+        self.current: float | None = None
 
     def load(self, data: dict[str, Any]) -> None:
         """Gespeicherten Stand übernehmen."""
@@ -85,14 +89,6 @@ class EfficiencyMeter:
         """Angezeigter Stand."""
         return {
             "kind": self.kind,
-            "now": self.current,
-            "sums": {
-                period: [
-                    [round(value, 2) for value in self.sums(kind, period)]
-                    for kind in (*KINDS, IDLE)
-                ]
-                for period in PERIODS
-            },
         }
 
     @callback
@@ -108,12 +104,20 @@ class EfficiencyMeter:
             seconds = (now - self._last).total_seconds()
             if 0 < seconds <= MAX_GAP:
                 kind, thermal, electric = self._held
-                for bucket in self.periods.values():
-                    bucket[kind][0] += thermal * seconds / 3_600_000
-                    bucket[kind][1] += electric * seconds / 3_600_000
+                if kind != IDLE:
+                    self._add(kind, thermal * seconds, electric * seconds)
         self._last = now
         self._held = self._read()
         self._roll(now)
+
+    def _add(self, kind: str, thermal: float, electric: float) -> None:
+        """Wattsekunden verbuchen."""
+        for bucket in self.periods.values():
+            bucket[kind][0] += thermal / 3_600_000
+            bucket[kind][1] += electric / 3_600_000
+        self._recent[0] += thermal
+        self._recent[1] += electric
+        self._dirty = True
 
     def _read(self) -> tuple[str, float, float] | None:
         manager = self.manager
@@ -128,7 +132,7 @@ class EfficiencyMeter:
             return None
         electric = max(electric, 0)
         if not running:
-            return IDLE, 0, electric
+            return IDLE, 0, 0
         if thermal is None:
             return None
         kind = classify(manager.state(CONF_OPERATION))
@@ -149,8 +153,10 @@ class EfficiencyMeter:
     async def async_update(self, now: datetime) -> None:
         """Im Zeittakt zählen und regelmäßig sichern."""
         self.sample(now)
-        if self._saved is None or now - self._saved >= SAVE_EVERY:
+        if self._saved is None:
             self._saved = now
+        if self._dirty and now - self._saved >= SAVE_EVERY:
+            self._saved, self._dirty = now, False
             self.manager.save()
 
     # --------------------------------------------------------------- Abfragen
@@ -160,12 +166,20 @@ class EfficiencyMeter:
         """Als was gerade gezählt wird."""
         return self._held[0] if self._held else None
 
-    @property
-    def current(self) -> float | None:
-        """Augenblickliche Leistungszahl."""
-        if not self._held or self._held[0] == IDLE or self._held[2] < MIN_POWER:
-            return None
-        return round(max(self._held[1], 0) / self._held[2], 1)
+    @callback
+    def refresh(self) -> None:
+        """Aktuelle Leistungszahl neu bilden, gemittelt seit dem letzten Aufruf."""
+        thermal, electric = self._recent
+        self._recent = [0.0, 0.0]
+        self.current = None
+        if not self._held or self._held[0] == IDLE:
+            return
+        if electric <= 0:
+            # Direkt nach dem Start gibt es noch keinen Mittelwert
+            _, thermal, electric = self._held
+            if electric < MIN_POWER:
+                return
+        self.current = round(max(thermal, 0) / electric, 1)
 
     def sums(
         self, kind: str, period: str, previous: bool = False
@@ -187,10 +201,9 @@ class EfficiencyMeter:
             return None
         return round(max(thermal, 0) / electric, 2)
 
-    def energy(self, index: int, period: str) -> float:
-        """Gesamte Wärme (0) oder der gesamte Strom (1) einschließlich Pausen."""
-        kinds = (HEAT, WATER, OTHER) if index == 0 else (HEAT, WATER, COOL, OTHER, IDLE)
-        return sum(self.periods[period][k][index] for k in kinds)
+    def heat(self, period: str) -> float:
+        """Erzeugte Wärme in kWh, ohne Kühlen."""
+        return self.sums(TOTAL, period)[0]
 
     @staticmethod
     def start_of(period: str) -> datetime:

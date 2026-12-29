@@ -24,10 +24,10 @@ async def test_reserve_and_room(summer, hass):
     assert state.state == "10.0" and state.attributes["ohne_daten"] == []
     assert hass.states.get("sensor.kuhlbetrieb_kritischster_raum").state == "Bad"
     summer.set(flur_f=80)
-    await hass.async_block_till_done()
+    await summer.wait(minutes=1)
     assert hass.states.get("sensor.kuhlbetrieb_kritischster_raum").state == "Flur"
     summer.set(flur_f="unavailable")
-    await hass.async_block_till_done()
+    await summer.wait(minutes=1)
     state = hass.states.get("sensor.kuhlbetrieb_taupunktreserve")
     assert state.attributes["ohne_daten"] == ["Flur"] and state.state == "10.0"
 
