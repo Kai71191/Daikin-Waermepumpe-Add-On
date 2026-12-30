@@ -1,7 +1,8 @@
-/* Karten fürs Dashboard: Raumklima und Warmwasser. */
+/* Karten fürs Dashboard: Raumklima, Warmwasser und Einstellungen. */
 (async () => {
   const ROOMS = "daikin-raumklima-card";
   const WATER = "daikin-warmwasser-card";
+  const FUNCTION = "daikin-funktion-card";
   /* Home Assistant tauscht beim Start die Verwaltung eigener Elemente aus. Wer
      sich vorher anmeldet, geht verloren und erscheint als Konfigurationsfehler. */
   await Promise.race([
@@ -495,7 +496,144 @@
     }
   }
 
+  /* Einstellungen einer Funktion. Die Karte sucht die Entitäten selbst, weil
+     ihre Namen je nach Installation verschieden sind, und zeigt sie in der
+     normalen Entitäten-Karte von Home Assistant. */
+  const FUNCTIONS = {
+    warmwasser: {
+      name: "Warmwasser nachladen", area: "water", icon: "mdi:water-boiler",
+      status: ["result", "last_start", "warmest", "expected", "outside", "current", "target"],
+      groups: { "Wann nachladen": ["diff", "from", "to", "in_season"], "Außentemperatur": ["compare", "tolerance", "early", "fallback"] },
+    },
+    heizstab: {
+      name: "Heizstab Automatik", area: "heater", icon: "mdi:heating-coil",
+      status: ["status"],
+      groups: {
+        "Wassertemperatur": ["on_below", "off_above"], "Überschuss": ["surplus", "draw", "delay"],
+        "Akku": ["use_soc", "soc_min", "soc_off"],
+        "Zeitraum": ["limit_season", "start_day", "start_month", "end_day", "end_month", "lower", "lower_to"],
+      },
+    },
+    takten: {
+      name: "Takterkennung", area: "compressor", icon: "mdi:sync-alert",
+      status: ["cycling", "count", "today", "standby_until", "last_alert"],
+      groups: { "Erkennung": ["starts", "minutes"], "Bereitschaft": ["standby", "standby_minutes"], "Meldung": ["notify", "pause", "test"] },
+    },
+    sperre: {
+      name: "WP Sperre", area: "lock", icon: "mdi:lock-clock",
+      status: ["locked", "next_lock", "next_release"], groups: { "Uhrzeiten": ["lock_time", "release_time"] },
+    },
+    kuehlen: {
+      name: "Kühlbetrieb", area: "cooling", icon: "mdi:snowflake",
+      status: ["status", "day_temp", "reserve", "room"],
+      groups: { "Kühlen": ["above", "from", "to", "after"], "Taupunktwächter": ["guard", "reserve_stop", "reserve_start", "notify"] },
+    },
+    arbeitszahl: {
+      name: "Arbeitszahl", area: "efficiency", icon: "mdi:chart-line",
+      status: ["now", "kind"],
+      groups: Object.fromEntries(
+        [["Gesamt", "total"], ["Heizen", "heat"], ["Warmwasser", "water"], ["Kühlen", "cool"]]
+          .map(([label, key]) => [label, ["day", "month", "year"].map((period) => `${key}_${period}`)])
+      ),
+    },
+  };
+
+  class FunctionCard extends HTMLElement {
+    static getStubConfig() { return { funktion: "warmwasser" }; }
+    static getConfigForm() {
+      const labels = { funktion: "Funktion", titel: "Überschrift", status: "Messwerte und Status anzeigen", einstellungen: "Einstellungen anzeigen" };
+      const options = [
+        { value: "alle", label: "Alle Funktionen, nur Ein/Aus" },
+        ...Object.entries(FUNCTIONS).map(([value, { name }]) => ({ value, label: name })),
+      ];
+      return {
+        schema: [
+          { name: "funktion", required: true, selector: { select: { mode: "dropdown", options } } },
+          { name: "titel", selector: { text: {} } },
+          { name: "status", default: true, selector: { boolean: {} } },
+          { name: "einstellungen", default: true, selector: { boolean: {} } },
+        ],
+        computeLabel: (field) => labels[field.name],
+      };
+    }
+    setConfig(config) {
+      const { funktion = "alle" } = config;
+      if (funktion !== "alle" && !FUNCTIONS[funktion])
+        throw new Error(`Unbekannte Funktion „${funktion}“. Möglich: alle, ${Object.keys(FUNCTIONS).join(", ")}`);
+      this._config = { ...config, funktion };
+      this._shown = null;
+      this._update();
+    }
+    getCardSize() { return (this._rows?.length || 3) + 1; }
+    getGridOptions() { return { columns: 12, min_columns: 6 }; }
+    set hass(hass) {
+      const changed = this._hass?.entities !== hass.entities;
+      this._hass = hass;
+      // Beim Start von Home Assistant kommen die Zustände erst nach und nach
+      if (changed || this._missing || !this._card) this._update();
+      else this._card.hass = hass;
+    }
+
+    /* Übersetzungsschlüssel → Entität */
+    _entities() {
+      const found = {};
+      this._missing = false;
+      for (const [id, item] of Object.entries(this._hass.entities || {})) {
+        if (item.platform !== "daikin_waermepumpe_addon" || !item.translation_key) continue;
+        if (this._hass.states[id]) found[item.translation_key] = { entity: id, name: item.name };
+        else this._missing = true;
+      }
+      return found;
+    }
+    _build() {
+      const { funktion, status = true, einstellungen = true } = this._config;
+      const found = this._entities();
+      if (funktion === "alle")
+        return Object.values(FUNCTIONS).flatMap(({ name, area, icon }) => {
+          const main = found[`${area}_enabled`];
+          return main ? [{ ...main, name, icon }] : [];
+        });
+      const { area, status: values, groups } = FUNCTIONS[funktion];
+      const used = new Set(["enabled"]);
+      const pick = (keys) => keys.flatMap((key) => {
+        used.add(key);
+        return found[`${area}_${key}`] ? [found[`${area}_${key}`]] : [];
+      });
+      const rows = pick(["enabled"]);
+      const shown = pick(values);
+      if (status) rows.push(...shown);
+      const parts = Object.entries(groups).map(([label, keys]) => [label, pick(keys)]);
+      // Was eine spätere Version dazubekommt, fehlt so nicht
+      const rest = Object.keys(found).filter((key) => key.startsWith(`${area}_`) && !used.has(key.slice(area.length + 1)));
+      parts.push(["Weitere", rest.map((key) => found[key])]);
+      if (einstellungen)
+        for (const [label, items] of parts) if (items.length) rows.push({ type: "section", label }, ...items);
+      return rows;
+    }
+    async _update() {
+      if (!this._hass || !this._config) return;
+      const rows = this._build();
+      const title = this._config.titel ?? (FUNCTIONS[this._config.funktion]?.name || "Automatiken");
+      const key = JSON.stringify([title, rows]);
+      if (key === this._shown) {
+        if (this._card) this._card.hass = this._hass;
+        return;
+      }
+      this._shown = key;
+      this._rows = rows;
+      const config = rows.length
+        ? { type: "entities", title: title || undefined, show_header_toggle: false, state_color: true, entities: rows }
+        : { type: "markdown", title: title || undefined, content: "Diese Funktion ist noch nicht eingerichtet. Das geht unter Einstellungen, Geräte & Dienste, Daikin Wärmepumpe Add-On über das Zahnrad." };
+      const helpers = await window.loadCardHelpers();
+      if (key !== this._shown) return;
+      this._card = helpers.createCardElement(config);
+      this._card.hass = this._hass;
+      this.replaceChildren(this._card);
+    }
+  }
+
   customElements.define(ROOMS, RoomCard);
+  customElements.define(FUNCTION, FunctionCard);
   customElements.define(WATER, WaterCard);
 
   window.customCards = window.customCards || [];
@@ -510,6 +648,12 @@
       type: WATER,
       name: "Warmwasser nachladen (Daikin Wärmepumpe Add-On)",
       description: "Geplanter Zeitpunkt, Tagesverlauf und was noch fehlt",
+      preview: true,
+    },
+    {
+      type: FUNCTION,
+      name: "Einstellungen (Daikin Wärmepumpe Add-On)",
+      description: "Status und Einstellungen einer Funktion oder Ein/Aus für alle",
       preview: true,
     }
   );

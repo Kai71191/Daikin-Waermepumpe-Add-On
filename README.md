@@ -1,6 +1,6 @@
 # Daikin Wärmepumpe Add-On für Home Assistant
 
-Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant eingebunden ist. Getestet mit Home Assistant 2026.10.4.
+Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant eingebunden ist. Getestet mit Home Assistant 2026.10.4 und 2026.12.4.
 
 ![Die Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
 
@@ -10,7 +10,7 @@ Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant einge
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
 - **Kühlbetrieb:** kühlt an heißen Tagen und stoppt, bevor Kondenswasser entsteht
 - **Arbeitszahl:** Verhältnis von Wärme zu Strom je Tag, Monat und Jahr, getrennt nach Heizen, Warmwasser und Kühlen
-- **Karten fürs Dashboard:** Raumklima mit Taupunktreserve und Warmwasser mit Tagesverlauf
+- **Karten fürs Dashboard:** Einstellungen jeder Funktion, Raumklima mit Taupunktreserve und Warmwasser mit Tagesverlauf
 
 Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
 
@@ -210,6 +210,20 @@ Wärme geteilt durch Strom, summiert über Tag, Monat und Jahr. Nötig sind ther
 - Gezählt wird ab der Installation, frühere Werte fehlen. Unter 0,1 kWh Strom zeigt der Sensor noch nichts.
 - Lücken über zwei Minuten, zum Beispiel bei einem Neustart, werden ausgelassen.
 - Den Wert des Zeitraums davor findest du in den Attributen.
+
+## Einstellungen im Dashboard
+
+Diese Karte zeigt Status und Einstellungen einer Funktion. Die Entitäten findet sie selbst, eigene Namen musst du nicht eintragen.
+
+```yaml
+type: custom:daikin-funktion-card
+funktion: takten      # alle, warmwasser, heizstab, takten, sperre, kuehlen, arbeitszahl
+titel: Takterkennung  # optional
+status: true          # Messwerte und Status
+einstellungen: true   # Einstellungen
+```
+
+Mit `alle` erscheint nur der Schalter zum Ein- und Ausschalten jeder Funktion.
 
 ## Schreibvorgänge
 
