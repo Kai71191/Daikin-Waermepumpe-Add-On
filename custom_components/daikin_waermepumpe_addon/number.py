@@ -25,6 +25,7 @@ from .const import (
     CONF_DEFROSTING,
     CONF_MODE,
     CONF_OUTDOOR,
+    CONF_PV_PEAK,
     CONF_ROOMS,
     CONF_SOC,
     CONF_WATER_TARGET,
@@ -90,6 +91,7 @@ def _whole(area: str, key: str, low: int, high: int, unit=None, step=1, **kwargs
 NUMBERS = (
     _difference(WATER, "diff", 1, 20),
     _difference(WATER, "tolerance", 0.5, 10, needs=CONF_OUTDOOR),
+    _difference(WATER, "pv_colder", 0, 10, needs=CONF_PV_PEAK),
     _temperature(HEATER, "on_below", 20, 68),
     _temperature(HEATER, "off_above", 22, 70),
     _temperature(HEATER, "lower_to", 20, 60, needs=CONF_WATER_TARGET),

@@ -1,4 +1,4 @@
-"""Warmwasser zur wärmsten Stunde des Tages mit der Wärmepumpe nachladen."""
+"""Warmwasser zur wärmsten Stunde oder zur PV-Spitze des Tages nachladen."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_HEATER,
     CONF_OUTDOOR,
+    CONF_PV_PEAK,
     CONF_WATER_BUTTON,
     CONF_WATER_TARGET,
     CONF_WATER_TEMP,
@@ -23,7 +24,7 @@ from .const import (
     LOGGER,
     WATER,
 )
-from .schedule import hours_of, local_time, warmest
+from .schedule import hours_of, local_time, temperature_at, warmest
 
 if TYPE_CHECKING:
     from .manager import AddonManager
@@ -39,12 +40,14 @@ FETCH_TIMEOUT = 20
 
 
 class WaterControl:
-    """Plant einmal am Tag die wärmste Stunde und prüft dann die Temperatur."""
+    """Plant einmal am Tag den besten Zeitpunkt und prüft dann die Temperatur."""
 
     def __init__(self, manager: AddonManager) -> None:
         """Initialisieren."""
         self.manager = manager
-        # {"day", "at", "temp", "done"}; temp ist None ohne Vorhersage
+        # {"day", "warm_at", "warm_temp", "peak", "at", "temp", "pv", "done"}
+        # warm_*: wärmste Stunde, peak: PV-Spitze, at und temp: geplanter Start
+        # Ohne Vorhersage sind die Temperaturen None
         self.plan: dict[str, Any] | None = None
         # Ergebnis der letzten Prüfung: {"at", "code", "is", "target"}
         self.result: dict[str, Any] | None = None
@@ -59,6 +62,14 @@ class WaterControl:
     def load(self, data: dict[str, Any]) -> None:
         """Gespeicherten Stand übernehmen."""
         self.plan = data.get("plan")
+        if self.plan and "warm_at" not in self.plan:
+            # Gespeichert von einer Version ohne PV-Spitze
+            self.plan |= {
+                "warm_at": self.plan["at"],
+                "warm_temp": self.plan["temp"],
+                "peak": None,
+                "pv": False,
+            }
         self.curve = data.get("curve") or {}
         self.result = data.get("result")
         self.last_start = data.get("last_start")
@@ -96,11 +107,11 @@ class WaterControl:
     def warmest_text(self, now: datetime) -> str | None:
         """Uhrzeit, zu der es heute voraussichtlich am wärmsten ist."""
         plan = self.today(now)
-        at = plan and dt_util.parse_datetime(plan["at"])
-        if not plan or not at:
+        if not plan:
             return None
+        at = datetime.fromisoformat(plan["warm_at"])
         text = dt_util.as_local(at).strftime("%H:%M")
-        return text if plan["temp"] is not None else f"{text} (ohne Vorhersage)"
+        return text if plan["warm_temp"] is not None else f"{text} (ohne Vorhersage)"
 
     @property
     def normal_target(self) -> float | None:
@@ -135,7 +146,7 @@ class WaterControl:
                 self.plan = None
 
     async def async_update(self, now: datetime) -> None:
-        """Wärmste Stunde bestimmen und zu dieser Zeit prüfen."""
+        """Besten Zeitpunkt bestimmen und dann prüfen."""
         if not self.settings["enabled"]:
             return
         day = dt_util.as_local(now).date()
@@ -149,6 +160,7 @@ class WaterControl:
             await self._async_plan(day, start, end, now)
         elif not self.curve:
             await self._async_curve(day, now)
+        self._choose(day, start, end, now)
         plan = self.plan
         if plan is None or plan["done"] or now < start:
             return
@@ -202,14 +214,56 @@ class WaterControl:
             if self.plan or (eid and now < start):
                 return
             found = start + (end - start) / 2, None
-        planned = {
+        warm = {"warm_at": found[0].isoformat(), "warm_temp": found[1]}
+        if self.plan:
+            # Den geplanten Start passt danach _choose an
+            self.plan |= warm
+            return
+        self.plan = {
             "day": day.isoformat(),
-            "at": found[0].isoformat(),
+            **warm,
+            "peak": None,
+            "at": warm["warm_at"],
             "temp": found[1],
+            "pv": False,
             "done": False,
         }
-        if planned != self.plan:
-            self.plan = planned
+        self._highest = None
+        self.manager.save()
+
+    def _peak(self, day: date) -> datetime | None:
+        """Heutige PV-Spitze, als Zeitstempel oder Uhrzeit."""
+        if not (state := self.manager.state(CONF_PV_PEAK)):
+            return None
+        zone = dt_util.get_default_time_zone()
+        if at := dt_util.parse_datetime(state):
+            at = at if at.tzinfo else at.replace(tzinfo=zone)
+            return at if at.astimezone(zone).date() == day else None
+        clock = dt_util.parse_time(state)
+        return datetime.combine(day, clock, tzinfo=zone) if clock else None
+
+    def _choose(self, day: date, start: datetime, end: datetime, now: datetime) -> None:
+        """PV-Spitze statt der wärmsten Stunde nehmen, wenn sie warm genug ist."""
+        plan = self.plan
+        if plan is None or plan["done"] or now >= self._planned(plan):
+            return
+        if peak := self._peak(day):
+            # Gemerkt, falls die Prognose später kurz ausfällt
+            plan["peak"] = dt_util.as_utc(peak).isoformat()
+        chosen = {"at": plan["warm_at"], "temp": plan["warm_temp"], "pv": False}
+        if self.settings["pv"] and self.manager.entities[CONF_PV_PEAK] and plan["peak"]:
+            at = datetime.fromisoformat(plan["peak"])
+            temp = temperature_at(self.curve, at)
+            if (start <= at < end and at + timedelta(hours=1) > now) and (
+                plan["warm_temp"] is None
+                or (
+                    temp is not None
+                    and round(plan["warm_temp"] - temp, 1) <= self.settings["pv_colder"]
+                )
+            ):
+                chosen = {"at": plan["peak"], "temp": temp, "pv": True}
+        if any(plan[key] != value for key, value in chosen.items()):
+            plan |= chosen
             self._highest = None
             self.manager.save()
 
@@ -262,7 +316,8 @@ class WaterControl:
     def _warm_already(self, plan: dict[str, Any], now: datetime) -> bool:
         """Ob vor der geplanten Stunde gestartet werden darf.
 
-        Dafür muss es draußen mindestens so warm sein wie vorhergesagt und das
+        Auf die PV-Spitze wird immer gewartet, sonst fehlt der Strom vom Dach.
+        Ansonsten muss es draußen mindestens so warm sein wie vorhergesagt und das
         Warmwasser weit genug unter dem Soll liegen.
         """
         manager = self.manager
@@ -271,6 +326,7 @@ class WaterControl:
         target = manager.number(CONF_WATER_TARGET)
         if (
             not self.settings["early"]
+            or plan["pv"]
             or None in (plan["temp"], outside, current, target)
             or manager.state(CONF_WATER_BUTTON) in (None, STATE_UNAVAILABLE)
             or manager.switch_state(CONF_HEATER)
@@ -348,7 +404,18 @@ class WaterControl:
             "done": plan.get("done", False),
             "compare": settings["compare"],
             "tolerance": settings["tolerance"],
-            "early": settings["early"],
+            "early": settings["early"] and not plan.get("pv"),
+            "pv": plan.get("pv", False),
+            "pv_enabled": settings["pv"] and bool(manager.entities[CONF_PV_PEAK]),
+            "pv_at": plan.get("peak"),
+            "pv_expected": temperature_at(
+                self.curve, datetime.fromisoformat(plan["peak"])
+            )
+            if plan.get("peak")
+            else None,
+            "pv_colder": settings["pv_colder"],
+            "warm_at": plan.get("warm_at"),
+            "warm_expected": plan.get("warm_temp"),
             "result": result,
             "from": local_time(day, settings["from"], zone).isoformat(),
             "to": local_time(day, settings["to"], zone).isoformat(),

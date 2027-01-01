@@ -20,6 +20,7 @@ CONF_WATER_TARGET = "water_target"
 CONF_WATER_BUTTON = "water_button"
 CONF_WEATHER = "weather"
 CONF_OUTDOOR = "outdoor"
+CONF_PV_PEAK = "pv_peak"
 CONF_HEATER = "heater"
 CONF_GRID = "grid"
 CONF_SOC = "soc"
@@ -42,6 +43,7 @@ ENTITY_KEYS = (
     CONF_WATER_BUTTON,
     CONF_WEATHER,
     CONF_OUTDOOR,
+    CONF_PV_PEAK,
     CONF_HEATER,
     CONF_GRID,
     CONF_SOC,
@@ -122,6 +124,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "early": True,
         # Bleibt es kälter, trotzdem nachladen, sobald es nicht mehr wärmer wird
         "fallback": True,
+        # Lieber zur PV-Spitze, wenn es dann höchstens so viel kälter ist
+        "pv": True,
+        "pv_colder": 2.0,
     },
     HEATER: {
         "enabled": True,
@@ -211,6 +216,8 @@ SCHEMAS: dict[str, vol.Schema] = {
             "tolerance": _decimal(0.5, 10),
             "early": bool,
             "fallback": bool,
+            "pv": bool,
+            "pv_colder": _decimal(0, 10),
         }
     ),
     HEATER: vol.Schema(

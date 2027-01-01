@@ -4,7 +4,7 @@ Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant einge
 
 ![Die Geräteseiten mit allen Einstellungen (Beispieldaten)](docs/vorschau.png)
 
-- **Warmwasser nachladen:** lädt zum wärmsten Zeitpunkt des Tages nach, wenn das Wasser zu weit unter Soll liegt
+- **Warmwasser nachladen:** lädt zum wärmsten Zeitpunkt des Tages oder zur PV-Spitze nach, wenn das Wasser zu weit unter Soll liegt
 - **Heizstab Automatik:** heizt in einem wählbaren Zeitraum des Jahres mit PV-Überschuss
 - **Takterkennung:** zählt die Verdichterstarts, meldet Takten und schaltet auf Wunsch für eine Weile in Bereitschaft
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
@@ -49,6 +49,8 @@ Kurz nach Mitternacht wird aus der Stundenvorhersage die wärmste Stunde zwische
 | Soll der Wärmepumpe | wie in der Wärmepumpe | Ändert das Warmwasser-Soll der Wärmepumpe |
 | Nachladen unter Soll | 3 K | Ab diesem Abstand zum Soll wird nachgeladen |
 | Nachladen frühestens / spätestens | 11:00 / 17:00 | Nur in diesem Fenster wird die wärmste Stunde gesucht |
+| PV-Spitze bevorzugen | Ein | Lädt zur vorhergesagten PV-Spitze statt zur wärmsten Stunde, wenn es dann warm genug ist |
+| PV-Spitze darf kälter sein um | 2 K | So viel kälter als zur wärmsten Stunde darf es zur PV-Spitze sein |
 | Außentemperatur abgleichen | Ein | Vergleicht zur geplanten Zeit die gemessene mit der erwarteten Temperatur |
 | Abgleich ± | 2 K | So weit darf es draußen kälter sein als erwartet |
 | Früher, wenn schon warm genug | Ein | Startet schon vor der geplanten Zeit, sobald die vorhergesagte Temperatur gemessen wird, frühestens ab „Nachladen frühestens“ |
@@ -56,6 +58,9 @@ Kurz nach Mitternacht wird aus der Stundenvorhersage die wärmste Stunde zwische
 | Nachladen auch im Heizstab-Zeitraum | Ein | Die Wärmepumpe springt ein, wenn der Heizstab nicht läuft. Aus: Im Zeitraum heizt nur der Heizstab, und die Wärmepumpe nach ihrem eigenen Programm |
 
 - „Wärmster Zeitpunkt laut Vorhersage“ und „Erwartete Außentemperatur“ zeigen, wann und wie warm es voraussichtlich wird.
+- **PV-Spitze:** Nötig ist unter „Entitäten zuordnen“ die „PV-Spitze heute“, also eine Entität mit der Uhrzeit der höchsten PV-Prognose, zum Beispiel `sensor.power_highest_peak_time_today` von Forecast.Solar. Genommen wird sie nur, wenn sie zwischen „Nachladen frühestens“ und „Nachladen spätestens“ liegt und es dann nicht zu kalt ist. Sonst bleibt es bei der wärmsten Stunde. „Geplantes Nachladen“ zeigt, was gilt.
+- Ist die PV-Spitze geplant, wird nicht vorzeitig gestartet. Der Abgleich gilt mit der Temperatur, die für diese Uhrzeit vorhergesagt ist.
+- Bekannt ist nur die Uhrzeit der PV-Spitze, nicht die Leistung. An trüben Tagen wird deshalb auch zur PV-Spitze geladen.
 - Die Einstellungen zur Außentemperatur erscheinen nur, wenn unter „Entitäten zuordnen“ eine Außentemperatur gewählt ist.
 - Nachgeladen wird höchstens einmal am Tag, und immer nur, wenn das Wasser weit genug unter dem Soll liegt.
 - **Abgleich:** Ist es zur geplanten Zeit kälter als erwartet, wird gewartet, bis die Temperatur im Bereich liegt. Als wieder fallend gilt sie nach 0,5 Grad, als fast vorbei das Fenster 10 Minuten vor „Nachladen spätestens“.
@@ -74,6 +79,8 @@ werte: true         # die beiden Bedingungen
 ```
 
 ![Warmwasser-Karte in drei Situationen (Beispieldaten)](docs/warmwasser.png)
+
+![Mit PV-Spitze: geplant, zu kalt und erledigt (Beispieldaten)](docs/warmwasser-pv.png)
 
 Grün ist der Bereich, in dem nachgeladen wird: vor der geplanten Zeit ab der vorhergesagten Temperatur, danach schon ab dem Abgleich. Die gemessene Kurve stammt aus der Aufzeichnung von Home Assistant, gespeichert wird dafür nichts zusätzlich.
 

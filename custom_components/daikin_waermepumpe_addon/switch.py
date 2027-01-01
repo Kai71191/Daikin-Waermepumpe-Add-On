@@ -13,6 +13,7 @@ from .const import (
     COMPRESSOR,
     CONF_MODE,
     CONF_OUTDOOR,
+    CONF_PV_PEAK,
     CONF_SOC,
     CONF_WATER_TARGET,
     COOLING,
@@ -41,6 +42,8 @@ async def async_setup_entry(
             AddonSwitch(manager, WATER, key, True)
             for key in ("compare", "early", "fallback")
         ]
+    if manager.ready(WATER) and manager.entities[CONF_PV_PEAK]:
+        entities.append(AddonSwitch(manager, WATER, "pv", True))
     if manager.ready(COOLING) and manager.rooms.ready:
         entities += [
             AddonSwitch(manager, COOLING, key, True) for key in ("guard", "notify")

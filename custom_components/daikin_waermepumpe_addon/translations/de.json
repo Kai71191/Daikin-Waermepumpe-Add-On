@@ -16,6 +16,7 @@
           "water_button": "Warmwasser bereiten",
           "weather": "Wetter",
           "outdoor": "Außentemperatur",
+          "pv_peak": "PV-Spitze heute",
           "heater": "Heizstab",
           "grid": "Netzleistung",
           "soc": "Ladestand Batteriespeicher",
@@ -38,6 +39,7 @@
           "water_button": "Startet die Warmwasserbereitung der Wärmepumpe.",
           "weather": "Muss eine Stundenvorhersage liefern. Ohne Wetter wird zur Mitte des Zeitfensters geprüft.",
           "outdoor": "Optional. Für den Abgleich mit der Vorhersage.",
+          "pv_peak": "Optional. Uhrzeit, zu der die PV-Prognose am höchsten ist, zum Beispiel von Forecast.Solar.",
           "heater": "Schalter des Heizstabs.",
           "grid": "Einspeisung negativ, Bezug positiv.",
           "soc": "Optional. Ohne Ladestand zählen nur Einspeisung und Netzbezug.",
@@ -80,6 +82,7 @@
           "water_button": "Warmwasser bereiten",
           "weather": "Wetter",
           "outdoor": "Außentemperatur",
+          "pv_peak": "PV-Spitze heute",
           "heater": "Heizstab",
           "grid": "Netzleistung",
           "soc": "Ladestand Batteriespeicher",
@@ -102,6 +105,7 @@
           "water_button": "Startet die Warmwasserbereitung der Wärmepumpe.",
           "weather": "Muss eine Stundenvorhersage liefern. Ohne Wetter wird zur Mitte des Zeitfensters geprüft.",
           "outdoor": "Optional. Für den Abgleich mit der Vorhersage.",
+          "pv_peak": "Optional. Uhrzeit, zu der die PV-Prognose am höchsten ist, zum Beispiel von Forecast.Solar.",
           "heater": "Schalter des Heizstabs.",
           "grid": "Einspeisung negativ, Bezug positiv.",
           "soc": "Optional. Ohne Ladestand zählen nur Einspeisung und Netzbezug.",
@@ -190,6 +194,9 @@
       },
       "defrost_enabled": {
         "name": "Aktiv"
+      },
+      "water_pv": {
+        "name": "PV-Spitze bevorzugen"
       }
     },
     "number": {
@@ -255,6 +262,9 @@
       },
       "defrost_days": {
         "name": "Punkte anzeigen für"
+      },
+      "water_pv_colder": {
+        "name": "PV-Spitze darf kälter sein um"
       }
     },
     "time": {
@@ -520,6 +530,9 @@
       },
       "defrost_today": {
         "name": "Abtauvorgänge heute"
+      },
+      "water_planned": {
+        "name": "Geplantes Nachladen"
       }
     },
     "select": {

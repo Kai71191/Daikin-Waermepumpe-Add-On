@@ -16,6 +16,7 @@
           "water_button": "Prepare hot water",
           "weather": "Weather",
           "outdoor": "Outdoor temperature",
+          "pv_peak": "PV peak today",
           "heater": "Heating element",
           "grid": "Grid power",
           "soc": "Battery level",
@@ -38,6 +39,7 @@
           "water_button": "Starts hot water preparation of the heat pump.",
           "weather": "Must provide an hourly forecast. Without weather, the check runs in the middle of the time window.",
           "outdoor": "Optional. For the comparison with the forecast.",
+          "pv_peak": "Optional. Time of the highest solar forecast, for example from Forecast.Solar.",
           "heater": "Switch of the heating element.",
           "grid": "Feed-in negative, draw positive.",
           "soc": "Optional. Without it, only feed-in and grid draw count.",
@@ -80,6 +82,7 @@
           "water_button": "Prepare hot water",
           "weather": "Weather",
           "outdoor": "Outdoor temperature",
+          "pv_peak": "PV peak today",
           "heater": "Heating element",
           "grid": "Grid power",
           "soc": "Battery level",
@@ -102,6 +105,7 @@
           "water_button": "Starts hot water preparation of the heat pump.",
           "weather": "Must provide an hourly forecast. Without weather, the check runs in the middle of the time window.",
           "outdoor": "Optional. For the comparison with the forecast.",
+          "pv_peak": "Optional. Time of the highest solar forecast, for example from Forecast.Solar.",
           "heater": "Switch of the heating element.",
           "grid": "Feed-in negative, draw positive.",
           "soc": "Optional. Without it, only feed-in and grid draw count.",
@@ -190,6 +194,9 @@
       },
       "defrost_enabled": {
         "name": "Active"
+      },
+      "water_pv": {
+        "name": "Prefer PV peak"
       }
     },
     "number": {
@@ -255,6 +262,9 @@
       },
       "defrost_days": {
         "name": "Show points for"
+      },
+      "water_pv_colder": {
+        "name": "PV peak may be colder by"
       }
     },
     "time": {
@@ -520,6 +530,9 @@
       },
       "defrost_today": {
         "name": "Defrosts today"
+      },
+      "water_planned": {
+        "name": "Planned reheating"
       }
     },
     "select": {

@@ -99,6 +99,7 @@
     svg .fore { stroke:var(--muted); stroke-dasharray:5 5; }
     svg .meas { stroke:var(--blue); }
     svg .plan { stroke:var(--muted); stroke-dasharray:2 3; }
+    svg .sun { stroke:var(--warn); stroke-width:2; }
     svg .ring { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--primary-text-color,#212121); stroke-width:2; }
     svg .dot { fill:var(--blue); stroke:var(--ha-card-background,var(--card-background-color,#fff)); stroke-width:2; }
     svg .start { stroke:var(--good); stroke-width:2; }
@@ -382,7 +383,7 @@
       const done = d.result && clock(ms(d.result.at), this._zone);
       if (!d.enabled) return ["none", "mdi:water-boiler-off", "Nachladen ist ausgeschaltet", ""];
       const texts = {
-        started: ["good", "mdi:check-circle", `Nachgeladen um ${done}`, "Die Wärmepumpe wurde zum wärmsten Zeitpunkt gestartet."],
+        started: ["good", "mdi:check-circle", `Nachgeladen um ${done}`, d.pv ? "Die Wärmepumpe wurde zur PV-Spitze gestartet." : "Die Wärmepumpe wurde zum wärmsten Zeitpunkt gestartet."],
         early: ["good", "mdi:check-circle", `Vorzeitig nachgeladen um ${done}`, `Es war schon so warm wie für ${at} vorhergesagt.`],
         warm: ["none", "mdi:check-circle", "Heute nicht nötig", `Um ${done} war das Wasser noch warm genug.`],
         cold: ["none", "mdi:snowflake", "Heute nicht nachgeladen", "Draußen blieb es kälter als erwartet."],
@@ -396,8 +397,25 @@
       };
       if (d.result && (d.done || Date.now() >= ms(d.at))) return texts[d.result.code] || texts.sensor;
       if (!at) return ["none", "mdi:weather-cloudy-clock", "Noch keine Vorhersage", ""];
+      if (d.pv) return ["plan", "mdi:white-balance-sunny", `Geplant um ${at}`, this._peakText()];
       return ["plan", "mdi:clock-outline", `Geplant um ${at}`,
-        d.early && d.outside_entity ? `Oder früher, sobald es draußen ${num(d.expected)} °C sind.` : "Dann ist es heute am wärmsten."];
+        [d.early && d.outside_entity ? `Oder früher, sobald es draußen ${num(d.expected)} °C sind.` : "Dann ist es heute am wärmsten.", this._peakText()].filter(Boolean).join(" ")];
+    }
+
+    /* Warum zur PV-Spitze geladen wird oder warum nicht */
+    _peakText() {
+      const d = this._data;
+      if (!d.pv_enabled) return "";
+      if (!d.pv_at) return "Für heute fehlt die PV-Prognose.";
+      const peak = clock(ms(d.pv_at), this._zone);
+      const gap = d.pv_expected === null || d.warm_expected === null ? null : Math.round((d.warm_expected - d.pv_expected) * 10) / 10;
+      if (d.pv) {
+        if (gap === null) return "Dann liefert die PV am meisten.";
+        return gap > 0 ? `Dann liefert die PV am meisten. Um ${clock(ms(d.warm_at), this._zone)} wäre es nur ${num(gap)} K wärmer.` : "Dann liefert die PV am meisten, und wärmer wird es nicht.";
+      }
+      if (ms(d.pv_at) < ms(d.from) || ms(d.pv_at) >= ms(d.to)) return `Die PV-Spitze um ${peak} liegt außerhalb der Ladezeit.`;
+      if (gap !== null && gap > d.pv_colder) return `Zur PV-Spitze um ${peak} ist es ${num(gap)} K kälter.`;
+      return "";
     }
 
     _condition({ name, value, entity, ok, text, fill, tick, note }) {
@@ -424,7 +442,7 @@
         // Vor der geplanten Zeit zählt der volle Vorhersagewert, danach der Abgleich
         const later = d.expected - (d.compare ? d.tolerance : 0);
         const before = !d.done && Date.now() < ms(d.at);
-        const need = before ? d.expected : later;
+        const need = before && d.early ? d.expected : later;
         const low = later - 8;
         const at = clock(ms(d.at), this._zone);
         rows.push(this._condition({
@@ -473,14 +491,18 @@
       const zone = planned === null ? "" : `<path class="zone" d="M${d.early ? `${x(from)} ${top}V${y(d.expected)}H${edge}` : `${edge} ${top}`}V${y(need)}H${x(to)}V${top}Z"/>`;
       const plan = planned === null ? "" : `<line class="plan" x1="${x(planned)}" x2="${x(planned)}" y1="${y(d.expected)}" y2="${HEIGHT - PAD.bottom}"/>
         <circle class="ring" cx="${x(planned)}" cy="${y(d.expected)}" r="5"/><text class="strong" x="${x(planned)}" y="${HEIGHT - 6}" text-anchor="middle">${clock(planned, this._zone)}</text>`;
+      const sun = d.pv_enabled && d.pv_at ? ms(d.pv_at) : null;
       const started = d.result && ["started", "early"].includes(d.result.code) ? ms(d.result.at) : null;
       const start = started === null ? "" : `<line class="start" x1="${x(started)}" x2="${x(started)}" y1="${PAD.top - 8}" y2="${HEIGHT - PAD.bottom}"/>
         <text class="strong" x="${x(started)}" y="${PAD.top - 13}" text-anchor="middle">Start ${clock(started, this._zone)}</text>`;
+      // Liegt der Start daneben, hat seine Beschriftung Vorrang
+      const peak = sun === null ? "" : `<line class="sun" x1="${x(sun)}" x2="${x(sun)}" y1="${PAD.top - 8}" y2="${HEIGHT - PAD.bottom}"/>
+        ${started !== null && Math.abs(x(started) - x(sun)) < 70 ? "" : `<text x="${x(sun)}" y="${PAD.top - 13}" text-anchor="middle">PV-Spitze ${clock(sun, this._zone)}</text>`}`;
       const last = measured[measured.length - 1];
       const dot = last ? `<circle class="dot" cx="${x(last[0])}" cy="${y(last[1])}" r="4.5"/>` : "";
       return `<div class="legend2"><span><i class="k1"></i>Gemessen</span><span><i class="k2"></i>Vorhersage</span>${need === null ? "" : `<span><i class="k3"></i>Warm genug zum Nachladen</span>`}</div>
         <div class="plot"><svg width="${W}" height="${HEIGHT}" role="img" aria-label="Außentemperatur heute: gemessen ${num(d.outside)} °C, erwartet ${num(d.expected)} °C">
-        ${zone}${grid.join("")}${hours.join("")}${plan}${curve.length > 1 ? `<path class="fore" d="${path(curve)}"/>` : ""}${measured.length > 1 ? `<path class="meas" d="${path(measured)}"/>` : ""}${start}${dot}
+        ${zone}${grid.join("")}${hours.join("")}${peak}${plan}${curve.length > 1 ? `<path class="fore" d="${path(curve)}"/>` : ""}${measured.length > 1 ? `<path class="meas" d="${path(measured)}"/>` : ""}${start}${dot}
         <line class="cross" y1="${PAD.top - 8}" y2="${HEIGHT - PAD.bottom}" hidden/></svg><div class="tip" hidden></div></div>`;
     }
     _hover(ev) {
@@ -717,8 +739,8 @@
   const FUNCTIONS = {
     warmwasser: {
       name: "Warmwasser nachladen", area: "water", icon: "mdi:water-boiler",
-      status: ["result", "last_start", "warmest", "expected", "outside", "current", "target"],
-      groups: { "Wann nachladen": ["diff", "from", "to", "in_season"], "Außentemperatur": ["compare", "tolerance", "early", "fallback"] },
+      status: ["result", "last_start", "planned", "warmest", "expected", "outside", "current", "target"],
+      groups: { "Wann nachladen": ["diff", "from", "to", "in_season"], "PV-Prognose": ["pv", "pv_colder"], "Außentemperatur": ["compare", "tolerance", "early", "fallback"] },
     },
     heizstab: {
       name: "Heizstab Automatik", area: "heater", icon: "mdi:heating-coil",

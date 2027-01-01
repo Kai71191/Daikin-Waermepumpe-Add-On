@@ -22,6 +22,7 @@ OPTIONS = {
     "water_button": "input_button.ww_start",
     "weather": "weather.ort",
     "outdoor": "sensor.aussen",
+    "pv_peak": "sensor.pv_spitze",
     "heater": "input_boolean.heizstab",
     "grid": "sensor.netz",
     "soc": "sensor.akku",
@@ -84,7 +85,7 @@ class Plant:
         hass.states.async_set("input_button.ww_start", "unknown")
         self.set(ww_ist=50, netz=300, akku=80, aussen=7, heute=20,
                  vorlauf=22, waerme=0, strom=0, betriebsart="Bereitschaft",
-                 bad_tp=12, flur_t=22, flur_f=50, ta=2, tb=1)
+                 bad_tp=12, flur_t=22, flur_f=50, ta=2, tb=1, pv_spitze="unknown")
 
         async def press(call):
             if not self.press_ok:

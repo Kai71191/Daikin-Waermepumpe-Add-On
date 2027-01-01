@@ -62,6 +62,19 @@ def hours_of(forecast: Iterable[dict[str, Any]], day: date) -> dict[str, float]:
     }
 
 
+def temperature_at(hours: dict[str, float], at: datetime) -> float | None:
+    """Vorhergesagte Temperatur zwischen zwei Stundenwerten."""
+    hour = timedelta(hours=1)
+    near = sorted((datetime.fromisoformat(key), temp) for key, temp in hours.items())
+    before = next((p for p in reversed(near) if at - hour < p[0] <= at), None)
+    after = next((p for p in near if at <= p[0] < at + hour), None)
+    if before is None or after is None or before == after:
+        found = before or after
+        return found[1] if found else None
+    share = (at - before[0]) / (after[0] - before[0])
+    return round(before[1] + (after[1] - before[1]) * share, 1)
+
+
 def warmest(
     forecast: Iterable[dict[str, Any]], start: datetime, end: datetime, now: datetime
 ) -> tuple[datetime, float] | None:

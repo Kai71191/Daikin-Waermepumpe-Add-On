@@ -588,6 +588,27 @@ R = [
         "Punkte anzeigen für",
         "Show points for",
     ),
+    (
+        "sensor",
+        "water_planned",
+        "mdi:clock-check-outline",
+        "Geplantes Nachladen",
+        "Planned reheating",
+    ),
+    (
+        "switch",
+        "water_pv",
+        "mdi:solar-power",
+        "PV-Spitze bevorzugen",
+        "Prefer PV peak",
+    ),
+    (
+        "number",
+        "water_pv_colder",
+        "mdi:thermometer-minus",
+        "PV-Spitze darf kälter sein um",
+        "PV peak may be colder by",
+    ),
 ]
 F_DE = {
     "water_temp": ("Warmwasser Ist", "Aktuelle Temperatur im Speicher."),
@@ -601,6 +622,10 @@ F_DE = {
         "Muss eine Stundenvorhersage liefern. Ohne Wetter wird zur Mitte des Zeitfensters geprüft.",
     ),
     "outdoor": ("Außentemperatur", "Optional. Für den Abgleich mit der Vorhersage."),
+    "pv_peak": (
+        "PV-Spitze heute",
+        "Optional. Uhrzeit, zu der die PV-Prognose am höchsten ist, zum Beispiel von Forecast.Solar.",
+    ),
     "heater": ("Heizstab", "Schalter des Heizstabs."),
     "grid": ("Netzleistung", "Einspeisung negativ, Bezug positiv."),
     "soc": (
@@ -664,6 +689,10 @@ F_EN = {
     "outdoor": (
         "Outdoor temperature",
         "Optional. For the comparison with the forecast.",
+    ),
+    "pv_peak": (
+        "PV peak today",
+        "Optional. Time of the highest solar forecast, for example from Forecast.Solar.",
     ),
     "heater": ("Heating element", "Switch of the heating element."),
     "grid": ("Grid power", "Feed-in negative, draw positive."),

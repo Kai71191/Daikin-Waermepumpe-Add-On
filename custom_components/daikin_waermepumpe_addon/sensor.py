@@ -24,6 +24,7 @@ from .const import (
     CONF_DEFROSTING,
     CONF_MODE,
     CONF_OUTDOOR,
+    CONF_PV_PEAK,
     CONF_WATER_TEMP,
     COOLING,
     DEFROST,
@@ -166,6 +167,13 @@ SENSORS = (
         area=WATER,
         key="warmest",
         value=lambda m, now: m.water.warmest_text(now),
+    ),
+    AddonSensorDescription(
+        area=WATER,
+        key="planned",
+        needs=CONF_PV_PEAK,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value=lambda m, now: _parsed((m.water.today(now) or {}).get("at")),
     ),
     AddonSensorDescription(
         area=WATER,

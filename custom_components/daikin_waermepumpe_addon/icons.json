@@ -54,6 +54,9 @@
       },
       "defrost_enabled": {
         "default": "mdi:snowflake-melt"
+      },
+      "water_pv": {
+        "default": "mdi:solar-power"
       }
     },
     "number": {
@@ -119,6 +122,9 @@
       },
       "defrost_days": {
         "default": "mdi:calendar-range"
+      },
+      "water_pv_colder": {
+        "default": "mdi:thermometer-minus"
       }
     },
     "time": {
@@ -246,6 +252,9 @@
       },
       "defrost_today": {
         "default": "mdi:calendar-today"
+      },
+      "water_planned": {
+        "default": "mdi:clock-check-outline"
       }
     },
     "select": {
