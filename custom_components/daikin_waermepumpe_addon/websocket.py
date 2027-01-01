@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SIGNAL_UPDATE, WATER
+from .const import DEFROST, DOMAIN, SIGNAL_UPDATE, WATER
 from .manager import AddonManager
 
 
@@ -71,6 +71,27 @@ def ws_water(
             **(
                 manager.water.card_data(dt_util.utcnow())
                 if manager.ready(WATER)
+                else {}
+            ),
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/defrost"})
+@callback
+def ws_defrost(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Abtaudiagramm mit aktueller Lage und Vorgängen."""
+    _feed(
+        hass,
+        connection,
+        msg,
+        lambda manager: {
+            "ready": manager.ready(DEFROST),
+            **(
+                manager.defrost.card_data(dt_util.utcnow())
+                if manager.ready(DEFROST)
                 else {}
             ),
         },

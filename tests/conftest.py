@@ -33,6 +33,9 @@ OPTIONS = {
     "thermal": "sensor.waerme",
     "electric": "sensor.strom",
     "operation": "sensor.betriebsart",
+    "defrost_ta": "sensor.ta",
+    "defrost_tb": "sensor.tb",
+    "defrosting": "input_boolean.abtauen",
     "rooms": [
         {"name": "Bad", "etage": "Obergeschoss", "taupunkt": "sensor.bad_tp"},
         {"name": "Flur", "etage": "Erdgeschoss", "temperatur": "sensor.flur_t", "feuchte": "sensor.flur_f"},
@@ -73,7 +76,7 @@ class Plant:
         assert await async_setup_component(hass, "homeassistant", {})
         assert await async_setup_component(hass, "http", {})
         assert await async_setup_component(hass, "input_boolean", {
-            "input_boolean": {k: {} for k in ("heizstab", "verdichter", "kontakt")}})
+            "input_boolean": {k: {} for k in ("heizstab", "verdichter", "kontakt", "abtauen")}})
         assert await async_setup_component(hass, "input_number", {
             "input_number": {"ww_soll": {"min": 30, "max": 60, "step": 0.5, "initial": 48}}})
         assert await async_setup_component(hass, "input_select", {
@@ -81,7 +84,7 @@ class Plant:
         hass.states.async_set("input_button.ww_start", "unknown")
         self.set(ww_ist=50, netz=300, akku=80, aussen=7, heute=20,
                  vorlauf=22, waerme=0, strom=0, betriebsart="Bereitschaft",
-                 bad_tp=12, flur_t=22, flur_f=50)
+                 bad_tp=12, flur_t=22, flur_f=50, ta=2, tb=1)
 
         async def press(call):
             if not self.press_ok:

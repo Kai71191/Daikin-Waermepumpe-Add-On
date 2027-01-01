@@ -25,6 +25,9 @@ from .const import (
     CONF_COMPRESSOR,
     CONF_CONTACT,
     CONF_DAY_TEMP,
+    CONF_DEFROST_TA,
+    CONF_DEFROST_TB,
+    CONF_DEFROSTING,
     CONF_ELECTRIC,
     CONF_FLOW,
     CONF_GRID,
@@ -74,6 +77,9 @@ _DOMAINS = {
     CONF_THERMAL: ["sensor", "input_number"],
     CONF_ELECTRIC: ["sensor", "input_number"],
     CONF_OPERATION: ["sensor", "select", "input_select"],
+    CONF_DEFROST_TA: ["sensor", "input_number"],
+    CONF_DEFROST_TB: ["sensor", "input_number"],
+    CONF_DEFROSTING: ["binary_sensor", "input_boolean"],
 }
 # Passt genau eine vorhandene Entität, ist sie bei der Einrichtung vorausgefüllt.
 _GUESSES = {
@@ -93,6 +99,9 @@ _GUESSES = {
     CONF_THERMAL: r"sensor\.daikin_can_thermische_leistung",
     CONF_ELECTRIC: r"sensor\.shelly_wp_total_active_power",
     CONF_OPERATION: r"sensor\.daikin_can_betriebsart",
+    CONF_DEFROST_TA: r"sensor\.daikin_uart_aussenlufttemperatur",
+    CONF_DEFROST_TB: r"sensor\.daikin_uart_temperatur_lamellenwarmetauscher",
+    CONF_DEFROSTING: r"binary_sensor\.daikin_uart_abtauvorgang",
 }
 
 

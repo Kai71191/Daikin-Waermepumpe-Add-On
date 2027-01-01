@@ -53,6 +53,7 @@ from .const import (
     CONF_WATER_BUTTON,
     CONF_WATER_TARGET,
     COOLING,
+    DEFROST,
     DOMAIN,
     EFFICIENCY,
     ENTITY_KEYS,
@@ -67,6 +68,7 @@ from .const import (
     validate,
 )
 from .cooling import CoolingControl
+from .defrost import DefrostWatch
 from .efficiency import EfficiencyMeter
 from .heater import HeaterControl
 from .lock import LockControl
@@ -102,6 +104,7 @@ class AddonManager:
         self.lock = LockControl(self)
         self.cooling = CoolingControl(self)
         self.efficiency = EfficiencyMeter(self)
+        self.defrost = DefrostWatch(self)
         self.rooms = Rooms(self, list(entry.options.get(CONF_ROOMS) or []))
         # Der Heizstab zuerst: Das Nachladen richtet sich danach, ob er läuft.
         self._parts = {
@@ -111,6 +114,7 @@ class AddonManager:
             LOCK: self.lock,
             COOLING: self.cooling,
             EFFICIENCY: self.efficiency,
+            DEFROST: self.defrost,
         }
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         self._busy = asyncio.Lock()

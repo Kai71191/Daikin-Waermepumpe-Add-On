@@ -27,6 +27,9 @@
           "thermal": "Thermische Leistung",
           "electric": "Elektrische Leistung",
           "operation": "Betriebsart",
+          "defrost_ta": "Außenluft (Ta)",
+          "defrost_tb": "Wärmetauscher (Tb)",
+          "defrosting": "Abtauvorgang",
           "notify": "Benachrichtigung an"
         },
         "data_description": {
@@ -46,6 +49,9 @@
           "thermal": "Für die Arbeitszahl. Beim Kühlen darf der Wert negativ sein.",
           "electric": "Stromaufnahme der Wärmepumpe. Für die Arbeitszahl.",
           "operation": "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
+          "defrost_ta": "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
+          "defrost_tb": "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
+          "defrosting": "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }
       }
@@ -85,6 +91,9 @@
           "thermal": "Thermische Leistung",
           "electric": "Elektrische Leistung",
           "operation": "Betriebsart",
+          "defrost_ta": "Außenluft (Ta)",
+          "defrost_tb": "Wärmetauscher (Tb)",
+          "defrosting": "Abtauvorgang",
           "notify": "Benachrichtigung an"
         },
         "data_description": {
@@ -104,6 +113,9 @@
           "thermal": "Für die Arbeitszahl. Beim Kühlen darf der Wert negativ sein.",
           "electric": "Stromaufnahme der Wärmepumpe. Für die Arbeitszahl.",
           "operation": "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
+          "defrost_ta": "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
+          "defrost_tb": "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
+          "defrosting": "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }
       },
@@ -175,6 +187,9 @@
       },
       "efficiency_enabled": {
         "name": "Aktiv"
+      },
+      "defrost_enabled": {
+        "name": "Aktiv"
       }
     },
     "number": {
@@ -237,6 +252,9 @@
       },
       "cooling_reserve_start": {
         "name": "Weiter ab Reserve"
+      },
+      "defrost_days": {
+        "name": "Punkte anzeigen für"
       }
     },
     "time": {
@@ -487,6 +505,21 @@
             "name": "Zeitraum davor"
           }
         }
+      },
+      "defrost_status": {
+        "name": "Bereich",
+        "state": {
+          "free": "Kein Abtauen",
+          "timed": "Abtauen nach 2 Stunden",
+          "now": "Abtauen",
+          "active": "Taut gerade ab"
+        }
+      },
+      "defrost_last": {
+        "name": "Letztes Abtauen"
+      },
+      "defrost_today": {
+        "name": "Abtauvorgänge heute"
       }
     },
     "select": {

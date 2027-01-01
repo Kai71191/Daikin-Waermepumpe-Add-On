@@ -10,6 +10,7 @@ Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant einge
 - **WP Sperre:** sperrt die Wärmepumpe über den Kontakt des Raumthermostats
 - **Kühlbetrieb:** kühlt an heißen Tagen und stoppt, bevor Kondenswasser entsteht
 - **Arbeitszahl:** Verhältnis von Wärme zu Strom je Tag, Monat und Jahr, getrennt nach Heizen, Warmwasser und Kühlen
+- **Abtaudiagnose:** zeigt live, wo die Wärmepumpe im Abtaudiagramm steht, und markiert jeden Abtauvorgang
 - **Karten fürs Dashboard:** Einstellungen jeder Funktion, Raumklima mit Taupunktreserve und Warmwasser mit Tagesverlauf
 
 Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
@@ -211,13 +212,44 @@ Wärme geteilt durch Strom, summiert über Tag, Monat und Jahr. Nötig sind ther
 - Lücken über zwei Minuten, zum Beispiel bei einem Neustart, werden ausgelassen.
 - Den Wert des Zeitraums davor findest du in den Attributen.
 
+## Abtaudiagnose
+
+![Abtaudiagnose](docs/abtauen.png)
+
+```yaml
+type: custom:daikin-abtau-card
+titel: Abtaudiagnose  # optional
+diagramm: true
+werte: true           # Abstand zu den Grenzen, Laufzeit seit dem letzten Abtauen
+liste: true           # die letzten fünf Abtauvorgänge
+```
+
+Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmetauscher (Tb) des Außengeräts. Mit dem „Abtauvorgang“ (ein, solange abgetaut wird) kommen die blauen Punkte dazu.
+
+| Bereich | Bedeutung |
+| --- | --- |
+| Kein Abtauen | Der Wärmetauscher ist warm genug |
+| Abtauen nach 2 Stunden | Kalt, aber abgetaut wird erst nach Ablauf der zwei Stunden |
+| Abtauen | So kalt, dass sofort abgetaut wird |
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Aktiv | Ein | Schaltet die Diagnose ein oder aus |
+| Punkte anzeigen für | 7 Tage | So lange bleibt ein Abtauvorgang im Diagramm, höchstens 31 Tage |
+
+- Ein Punkt zeigt den kältesten Wärmetauscher in den drei Minuten vor der Meldung. Beim Abtauen wird er schnell warm, der Punkt läge sonst zu hoch. Antippen zeigt Uhrzeit, Werte und Dauer.
+- Beim ersten Start werden frühere Abtauvorgänge aus der Aufzeichnung von Home Assistant geholt, so weit sie reicht.
+- „Seit dem letzten Abtauen“ zählt die Laufzeit des Verdichters. Ob die Wärmepumpe ihre zwei Stunden genauso zählt, ist nicht bekannt.
+- Unter −20 °C und über 10 °C Außenluft gilt der Grenzwert am Rand des Diagramms.
+- Die Diagnose zeigt nur an, sie greift nicht in die Wärmepumpe ein.
+
 ## Einstellungen im Dashboard
 
 Diese Karte zeigt Status und Einstellungen einer Funktion. Die Entitäten findet sie selbst, eigene Namen musst du nicht eintragen.
 
 ```yaml
 type: custom:daikin-funktion-card
-funktion: takten      # alle, warmwasser, heizstab, takten, sperre, kuehlen, arbeitszahl
+funktion: takten      # alle, warmwasser, heizstab, takten, sperre, kuehlen, abtauen, arbeitszahl
 titel: Takterkennung  # optional
 status: true          # Messwerte und Status
 einstellungen: true   # Einstellungen

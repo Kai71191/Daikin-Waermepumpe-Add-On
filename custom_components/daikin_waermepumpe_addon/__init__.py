@@ -21,7 +21,7 @@ from homeassistant.loader import async_get_integration
 from .const import DOMAIN, REQUIRED, ROOMS
 from .manager import AddonConfigEntry, AddonManager
 from .rooms import unique_id
-from .websocket import ws_rooms, ws_water
+from .websocket import ws_defrost, ws_rooms, ws_water
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 SCRIPT_URL = f"/{DOMAIN}_static/karten.js"
@@ -62,6 +62,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     add_extra_js_url(hass, f"{SCRIPT_URL}?v={version}")
     websocket_api.async_register_command(hass, ws_rooms)
     websocket_api.async_register_command(hass, ws_water)
+    websocket_api.async_register_command(hass, ws_defrost)
     return True
 
 

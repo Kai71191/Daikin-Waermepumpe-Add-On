@@ -541,6 +541,53 @@ R = [
             ("year", "Jahr", "year"),
         )
     ],
+    (
+        "switch",
+        "defrost_enabled",
+        "mdi:snowflake-melt",
+        "Aktiv",
+        "Active",
+    ),
+    (
+        "sensor",
+        "defrost_status",
+        "mdi:chart-scatter-plot",
+        "Bereich",
+        "Zone",
+        dict(
+            free="Kein Abtauen",
+            timed="Abtauen nach 2 Stunden",
+            now="Abtauen",
+            active="Taut gerade ab",
+        ),
+        dict(
+            free="No defrost",
+            timed="Defrost after 2 hours",
+            now="Defrost",
+            active="Defrosting",
+        ),
+    ),
+    (
+        "sensor",
+        "defrost_last",
+        "mdi:history",
+        "Letztes Abtauen",
+        "Last defrost",
+    ),
+    (
+        "sensor",
+        "defrost_today",
+        "mdi:calendar-today",
+        "Abtauvorgänge heute",
+        "Defrosts today",
+    ),
+    (
+        "number",
+        "defrost_days",
+        "mdi:calendar-range",
+        "Punkte anzeigen für",
+        "Show points for",
+    ),
 ]
 F_DE = {
     "water_temp": ("Warmwasser Ist", "Aktuelle Temperatur im Speicher."),
@@ -586,6 +633,18 @@ F_DE = {
         "Betriebsart",
         "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
     ),
+    "defrost_ta": (
+        "Außenluft (Ta)",
+        "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
+    ),
+    "defrost_tb": (
+        "Wärmetauscher (Tb)",
+        "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
+    ),
+    "defrosting": (
+        "Abtauvorgang",
+        "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
+    ),
     "notify": (
         "Benachrichtigung an",
         "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant.",
@@ -628,6 +687,18 @@ F_EN = {
     "operation": (
         "Operating state",
         "Heating, hot water or cooling. Splits the performance factor.",
+    ),
+    "defrost_ta": (
+        "Outdoor air (Ta)",
+        "Air temperature at the outdoor unit. For the defrost diagnosis.",
+    ),
+    "defrost_tb": (
+        "Heat exchanger (Tb)",
+        "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
+    ),
+    "defrosting": (
+        "Defrosting",
+        "On while defrosting. Sets the points in the defrost diagram.",
     ),
     "notify": (
         "Notify",

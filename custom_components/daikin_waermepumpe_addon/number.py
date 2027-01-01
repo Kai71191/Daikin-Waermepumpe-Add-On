@@ -22,12 +22,14 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     COMPRESSOR,
+    CONF_DEFROSTING,
     CONF_MODE,
     CONF_OUTDOOR,
     CONF_ROOMS,
     CONF_SOC,
     CONF_WATER_TARGET,
     COOLING,
+    DEFROST,
     HEATER,
     WATER,
 )
@@ -105,6 +107,7 @@ NUMBERS = (
     _whole(
         COMPRESSOR, "standby_minutes", 5, 720, UnitOfTime.MINUTES, 5, needs=CONF_MODE
     ),
+    _whole(DEFROST, "days", 1, 31, UnitOfTime.DAYS, needs=CONF_DEFROSTING),
 )
 
 

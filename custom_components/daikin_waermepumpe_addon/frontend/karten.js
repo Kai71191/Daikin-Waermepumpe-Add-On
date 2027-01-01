@@ -1,7 +1,8 @@
-/* Karten fürs Dashboard: Raumklima, Warmwasser und Einstellungen. */
+/* Karten fürs Dashboard: Raumklima, Warmwasser, Abtaudiagnose und Einstellungen. */
 (async () => {
   const ROOMS = "daikin-raumklima-card";
   const WATER = "daikin-warmwasser-card";
+  const DEFROST = "daikin-abtau-card";
   const FUNCTION = "daikin-funktion-card";
   /* Home Assistant tauscht beim Start die Verwaltung eigener Elemente aus. Wer
      sich vorher anmeldet, geht verloren und erscheint als Konfigurationsfehler. */
@@ -72,13 +73,14 @@
     .vals b { font-weight:500; color:var(--primary-text-color,#212121); }
     .good { --tone:var(--good); } .warn { --tone:var(--warn); } .bad { --tone:var(--bad); } .none { --tone:var(--muted); }
     .plan { --tone:var(--blue); }
-    .conds { display:grid; gap:18px 32px; margin-top:18px; }
+    .conds { display:grid; gap:18px 32px; margin-top:18px; align-items:start; }
     .cond { --tone:var(--muted); display:grid; gap:6px; }
     .cond.ok { --tone:var(--good); }
     .line { display:flex; justify-content:space-between; align-items:center; gap:4px 12px; }
     .line strong { font-size:16px; font-weight:500; }
     .line button { font-size:18px; font-weight:500; font-variant-numeric:tabular-nums; }
     .sub { flex-wrap:wrap; font-size:14px; color:var(--muted); }
+    .sub button { font-size:inherit; font-weight:inherit; color:var(--primary-text-color,#212121); }
     .state { display:inline-flex; align-items:center; gap:5px; color:var(--primary-text-color,#212121); }
     .state ha-icon { --mdc-icon-size:18px; color:var(--tone); }
     .cond .bar { grid-column:auto; }
@@ -106,6 +108,27 @@
       background:var(--primary-text-color,#212121); color:var(--card-background-color,#fff); white-space:nowrap; }
     .tip[hidden] { display:none; }
     .tip b, .tip span { display:block; }
+    .legend2 .k4, .legend2 .k5 { width:10px; height:10px; border:0; border-radius:50%; background:var(--tone); }
+    .legend2 .k5 { background:var(--blue); }
+    svg .area { stroke:none; fill:var(--tone); opacity:.1; }
+    svg .area.on { opacity:.38; }
+    svg .edge { fill:none; stroke:var(--tone); stroke-width:2; stroke-linejoin:round; }
+    svg .axis { stroke:var(--muted); opacity:.6; }
+    svg .name { font-size:13px; }
+    svg .name.on { fill:var(--primary-text-color,#212121); font-weight:600; }
+    svg .guide { stroke:var(--primary-text-color,#212121); opacity:.45; stroke-dasharray:2 3; }
+    svg .event { fill:var(--blue); stroke:var(--ha-card-background,var(--card-background-color,#fff)); stroke-width:1.5; }
+    svg .event.picked { stroke:var(--primary-text-color,#212121); stroke-width:2; }
+    svg .here { fill:var(--tone); stroke:var(--primary-text-color,#212121); stroke-width:2; stroke-dasharray:none; }
+    svg .here.out { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--tone); stroke-width:3; }
+    .tip { z-index:1; }
+    .runs { width:100%; margin-top:18px; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+    .runs caption { text-align:left; font-size:15px; font-weight:600; padding-bottom:4px; }
+    .runs th { font-size:13px; font-weight:400; color:var(--muted); }
+    .runs th, .runs td { text-align:right; padding:6px 0 6px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    .runs th:first-child, .runs td:first-child { text-align:left; padding-left:0; }
+    .runs tr:last-child td { border-bottom:0; }
+    .runs i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:var(--tone); }
     .legend { margin:14px 0 0; font-size:13px; line-height:1.4; color:var(--muted); }
     .empty { margin:0; line-height:1.5; color:var(--muted); }
     @container (min-width:640px) {
@@ -290,7 +313,8 @@
     new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: zone });
   const ms = (iso) => new Date(iso).getTime();
 
-  class WaterCard extends BaseCard {
+  /* Karte mit Diagramm: Breite beobachten, Werte unter dem Zeiger zeigen. */
+  class ChartCard extends BaseCard {
     constructor() {
       super();
       this._size = new ResizeObserver(() => {
@@ -301,23 +325,32 @@
         }
       });
       for (const type of ["pointermove", "pointerdown"]) this._root.addEventListener(type, (ev) => this._hover(ev));
-      this._root.addEventListener("pointerleave", () => this._leave());
+      this._root.addEventListener("pointerleave", (ev) => this._leave(ev));
     }
+    connectedCallback() {
+      super.connectedCallback();
+      this._size.observe(this._root);
+    }
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      this._size.disconnect();
+    }
+    get _zone() { return this._hass?.config?.time_zone; }
+  }
+
+  class WaterCard extends ChartCard {
     get feed() { return "water"; }
     static getConfigForm() {
       return BaseCard.form({ titel: "Überschrift", verlauf: "Tagesverlauf anzeigen", werte: "Bedingungen anzeigen" }, ["titel"]);
     }
     connectedCallback() {
       super.connectedCallback();
-      this._size.observe(this._root);
       this._timer = setInterval(() => this._history(), 300000);
     }
     disconnectedCallback() {
       super.disconnectedCallback();
-      this._size.disconnect();
       clearInterval(this._timer);
     }
-    get _zone() { return this._hass?.config?.time_zone; }
 
     /* Der gemessene Verlauf kommt aus der vorhandenen Aufzeichnung. */
     async _history() {
@@ -496,6 +529,188 @@
     }
   }
 
+  /* Abtaudiagnose: Wo steht die Wärmepumpe im Diagramm, und wo wurde abgetaut? */
+  const TA = [-20, 10];
+  const TB = [-30, 5];
+  const ZONES = {
+    free: { level: "good", icon: "mdi:check-circle", name: "Kein Abtauen", text: "Der Wärmetauscher ist warm genug." },
+    timed: { level: "warn", icon: "mdi:timer-sand", name: "Abtauen nach 2 Stunden", text: "Der Wärmetauscher ist kalt. Abgetaut wird erst, wenn die zwei Stunden um sind." },
+    now: { level: "bad", icon: "mdi:snowflake-alert", name: "Abtauen", text: "Der Wärmetauscher ist so kalt, dass sofort abgetaut wird." },
+  };
+  const length = (minutes) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+  const clamp = (value, [low, high]) => Math.min(high, Math.max(low, value));
+
+  class DefrostCard extends ChartCard {
+    get feed() { return "defrost"; }
+    static getConfigForm() {
+      return BaseCard.form({ titel: "Überschrift", diagramm: "Diagramm anzeigen", werte: "Messwerte anzeigen", liste: "Letzte Abtauvorgänge anzeigen" }, ["titel"]);
+    }
+
+    _headline() {
+      const d = this._data;
+      if (!d.enabled) return ["none", "mdi:snowflake-off", "Abtaudiagnose ist ausgeschaltet", ""];
+      if (d.active) {
+        const last = d.events[d.events.length - 1];
+        return ["plan", "mdi:snowflake-melt", "Taut gerade ab", last && !last.end ? `Seit ${clock(ms(last.at), this._zone)} Uhr.` : ""];
+      }
+      if (!d.zone) return ["none", "mdi:help-circle-outline", "Ein Messwert fehlt", "Außenluft oder Wärmetauscher liefern keinen Wert."];
+      const { level, icon, name, text } = ZONES[d.zone];
+      return [level, icon, name, d.running === false ? "Der Verdichter steht gerade." : text];
+    }
+
+    _chart() {
+      const d = this._data;
+      if (!this._width) return "";
+      const W = this._width - 32;
+      const H = Math.round(Math.min(420, Math.max(270, W * 0.72)));
+      const pad = { left: 32, right: 8, top: 24, bottom: 38 };
+      const x = (v) => pad.left + ((v - TA[0]) / (TA[1] - TA[0])) * (W - pad.left - pad.right);
+      const y = (v) => pad.top + ((TB[1] - v) / (TB[1] - TB[0])) * (H - pad.top - pad.bottom);
+      const at = ([a, b]) => `${x(a).toFixed(1)} ${y(b).toFixed(1)}`;
+      const line = (points) => points.map(at).join("L");
+      const [left, right, top, bottom] = [x(TA[0]), x(TA[1]), y(TB[1]), y(TB[0])];
+      const back = (points) => [...points].reverse();
+      const areas = {
+        free: `M${left} ${top}H${right}V${y(d.upper[d.upper.length - 1][1])}L${line(back(d.upper))}Z`,
+        timed: `M${line(d.upper)}L${line(back(d.lower))}Z`,
+        now: `M${line(d.lower)}V${bottom}H${left}Z`,
+      };
+      const shown = d.enabled ? d.zone : null;
+      const zones = Object.entries(areas)
+        .map(([zone, path]) => `<path class="area ${ZONES[zone].level} ${zone === shown ? "on" : ""}" d="${path}"/>`).join("");
+      const edges = `<path class="edge warn" d="M${line(d.upper)}"/><path class="edge bad" d="M${line(d.lower)}"/>`;
+      const grid = [];
+      for (let v = TA[0]; v <= TA[1]; v += 5)
+        grid.push(`<line class="${v ? "grid" : "axis"}" x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${bottom}"/><text x="${x(v)}" y="${bottom + 16}" text-anchor="middle">${v}</text>`);
+      for (let v = TB[0]; v <= TB[1]; v += 5)
+        grid.push(`<line class="${v ? "grid" : "axis"}" x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
+      const name = (zone, a, b, anchor) =>
+        `<text class="name ${zone === shown ? "on" : ""}" x="${x(a)}" y="${y(b)}" text-anchor="${anchor}">${W < 420 && zone === "timed" ? "nach 2 Stunden" : ZONES[zone].name}</text>`;
+      const names = name("free", -19.3, 1.6, "start") + name("timed", -19.3, -14.6, "start") + name("now", 9.3, -27.8, "end");
+      const points = [];
+      // Ältere Vorgänge verblassen
+      const age = (event) => (Date.now() - ms(event.at)) / (d.days * 86400000);
+      const events = d.events.filter((e) => e.ta !== null && e.tb !== null).map((event) => {
+        const point = { key: event.at, event, x: x(clamp(event.ta, TA)), y: y(clamp(event.tb, TB)) };
+        points.push(point);
+        return `<circle class="event ${event.at === this._picked ? "picked" : ""}" cx="${point.x}" cy="${point.y}" r="5" opacity="${(1 - 0.65 * clamp(age(event), [0, 1])).toFixed(2)}"/>`;
+      }).join("");
+      let here = "", outside = false;
+      if (d.zone) {
+        const point = { key: "now", x: x(clamp(d.ta, TA)), y: y(clamp(d.tb, TB)) };
+        points.push(point);
+        outside = clamp(d.ta, TA) !== d.ta || clamp(d.tb, TB) !== d.tb;
+        here = `<line class="guide" x1="${point.x}" x2="${point.x}" y1="${point.y}" y2="${bottom}"/><line class="guide" x1="${left}" x2="${point.x}" y1="${point.y}" y2="${point.y}"/>
+          <circle class="here ${outside ? "out" : ""} ${d.active ? "plan" : ZONES[d.zone].level}" cx="${point.x}" cy="${point.y}" r="7.5"/>`;
+      }
+      this._scale = { W, points };
+      const level = d.active ? "plan" : d.zone ? ZONES[d.zone].level : "none";
+      return `<div class="legend2"><span class="${level}"><i class="k4"></i>Jetzt</span>${d.defrost_entity ? `<span><i class="k5"></i>Abgetaut, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}</span>` : ""}</div>
+        <div class="plot"><svg width="${W}" height="${H}" role="img" aria-label="Abtaudiagramm: Außenluft ${num(d.ta)} °C, Wärmetauscher ${num(d.tb)} °C, Bereich ${d.zone ? ZONES[d.zone].name : "unbekannt"}">
+        ${zones}${grid.join("")}${edges}${names}<text x="0" y="12">Wärmetauscher Tb in °C</text><text x="${right}" y="${H - 4}" text-anchor="end">Außenluft Ta in °C</text>${events}${here}</svg><div class="tip" hidden></div></div>
+        ${outside ? `<p class="legend">Der aktuelle Wert liegt außerhalb des Diagramms und ist am Rand eingezeichnet.</p>` : ""}`;
+    }
+
+    _day(iso) {
+      const date = (value) => new Date(value).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", timeZone: this._zone });
+      const day = date(ms(iso));
+      if (day === date(Date.now())) return "Heute";
+      return day === date(Date.now() - 86400000) ? "Gestern" : day;
+    }
+    _lasted(event) {
+      return event.end ? length(Math.max(1, Math.round((ms(event.end) - ms(event.at)) / 60000))) : "–";
+    }
+    _hover(ev) {
+      const svg = this._root.querySelector("svg");
+      if (!svg || !this._scale || !ev.target.closest(".plot")) return this._leave();
+      const box = svg.getBoundingClientRect();
+      const reach = ev.pointerType === "touch" ? 28 : 16;
+      let best = null;
+      for (const point of this._scale.points) {
+        const gap = Math.hypot(point.x - (ev.clientX - box.left), point.y - (ev.clientY - box.top));
+        if (gap <= reach && (!best || gap <= best.gap)) best = { gap, point };
+      }
+      this._pick(best?.point.key ?? null);
+    }
+    _leave(ev) {
+      // Ein angetippter Punkt bleibt stehen, bis woanders hingetippt wird
+      if (ev?.pointerType !== "touch") this._pick(null);
+    }
+    _pick(key) {
+      if (key === (this._picked ?? null)) return;
+      this._picked = key;
+      this._render();
+    }
+    _tip() {
+      const tip = this._root.querySelector(".tip");
+      const point = tip && this._picked && this._scale.points.find((p) => p.key === this._picked);
+      if (!point) return;
+      const d = this._data;
+      const { event } = point;
+      const rows = event
+        ? [`<b>${this._day(event.at)}, ${clock(ms(event.at), this._zone)}</b>`, `Ta ${num(event.ta)} °C, Tb ${num(event.tb)} °C`,
+            event.end ? `Dauer ${this._lasted(event)}` : "", event.run === null ? "" : `Nach ${length(event.run)} Verdichterlauf`]
+        : ["<b>Jetzt</b>", `Ta ${num(d.ta)} °C, Tb ${num(d.tb)} °C`];
+      tip.innerHTML = rows.filter(Boolean).map((row, i) => (i ? `<span>${row}</span>` : row)).join("");
+      tip.hidden = false;
+      const { offsetWidth: width, offsetHeight: height } = tip;
+      tip.style.left = `${Math.max(0, point.x + 14 + width > this._scale.W ? point.x - 14 - width : point.x + 14)}px`;
+      tip.style.top = `${Math.max(0, point.y - height / 2)}px`;
+    }
+
+    _values() {
+      const d = this._data;
+      const cond = (level, name, entity, shown, fill, tick, icon, text, note) => `<div class="cond" style="--tone:var(--${level})">
+        <div class="line"><strong>${name}</strong><button ${entity ? `data-entity="${esc(entity)}"` : "disabled"}>${shown}</button></div>
+        <div class="bar" role="img" aria-label="${name}: ${shown}, ${text}"><i style="width:${fill.toFixed(1)}%"></i>${tick === null ? "" : `<u style="left:${tick.toFixed(1)}%"></u>`}</div>
+        <div class="line sub"><span class="state"><ha-icon icon="${icon}"></ha-icon>${text}</span><span>${note}</span></div></div>`;
+      const rows = [];
+      if (d.zone) {
+        // Voller Balken: sofort abtauen. Strich: ab hier zählt die Zeit
+        const start = d.upper_limit + 10;
+        const pos = (value) => clamp(((start - value) / (start - d.lower_limit)) * 100, [0, 100]);
+        const text = {
+          free: `Noch ${num(d.tb - d.upper_limit)} K bis zur 2-Stunden-Regel`,
+          timed: `Noch ${num(d.tb - d.lower_limit)} K bis zum sofortigen Abtauen`,
+          now: "Kalt genug zum Abtauen",
+        }[d.zone];
+        const [level, icon, state] = d.active
+          ? ["blue", "mdi:snowflake-melt", "Wird zum Abtauen erwärmt"]
+          : [ZONES[d.zone].level, ZONES[d.zone].icon, text];
+        rows.push(cond(level, "Wärmetauscher (Tb)", d.tb_entity, `${num(d.tb)} °C`, pos(d.tb), pos(d.upper_limit), icon, state,
+          `Grenzen ${num(d.upper_limit)} und ${num(d.lower_limit)} °C bei <button data-entity="${esc(d.ta_entity)}">Ta ${num(d.ta)} °C</button>`));
+      }
+      if (d.run !== null && !d.active)
+        rows.push(cond(d.run >= 120 ? "warn" : "muted", "Seit dem letzten Abtauen", d.defrost_entity, length(d.run), clamp((d.run / 120) * 100, [0, 100]), null,
+          d.run >= 120 ? "mdi:timer-check-outline" : "mdi:timer-sand", d.run >= 120 ? "Zwei Stunden sind um" : `Noch ${length(120 - d.run)} bis zwei Stunden`, "Laufzeit des Verdichters"));
+      return rows.length ? `<div class="conds">${rows.join("")}</div>` : "";
+    }
+    _list() {
+      const d = this._data;
+      if (!d.defrost_entity) return "";
+      const rows = d.events.slice(-5).reverse();
+      if (!rows.length) return `<p class="legend">In den letzten ${d.days} Tagen wurde nicht abgetaut.</p>`;
+      return `<table class="runs"><caption>Letzte Abtauvorgänge</caption><thead><tr><th scope="col">Beginn</th><th scope="col">Dauer</th><th scope="col">Ta</th><th scope="col">Tb</th></tr></thead><tbody>${rows
+        .map((e) => `<tr class="${e.zone ? ZONES[e.zone].level : "none"}"><td><i title="${e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}</td><td>${this._lasted(e)}</td><td>${num(e.ta)} °C</td><td>${num(e.tb)} °C</td></tr>`)
+        .join("")}</tbody></table>
+        <p class="legend">Heute ${d.today}-mal abgetaut. Die Farbe zeigt den Bereich, aus dem heraus abgetaut wurde.</p>`;
+    }
+
+    _render() {
+      if (this._waiting()) return;
+      const d = this._data;
+      if (!d.ready) {
+        this._root.innerHTML = `${this._title()}<p class="empty">Die Abtaudiagnose ist noch nicht eingerichtet. Wähle über das Zahnrad der Integration unter „Entitäten zuordnen“ die Außenluft (Ta) und den Wärmetauscher (Tb).</p>`;
+        return;
+      }
+      const [level, icon, title, text] = this._headline();
+      const { diagramm = true, werte = true, liste = true } = this._config;
+      this._root.innerHTML = `${this._title()}<div class="head ${level}"><ha-icon icon="${icon}"></ha-icon><div><b>${title}</b>${text ? `<span>${text}</span>` : ""}</div></div>
+        ${diagramm ? this._chart() : ""}${werte && d.enabled ? this._values() : ""}${liste && d.enabled ? this._list() : ""}`;
+      if (diagramm) this._tip();
+    }
+  }
+
   /* Einstellungen einer Funktion. Die Karte sucht die Entitäten selbst, weil
      ihre Namen je nach Installation verschieden sind, und zeigt sie in der
      normalen Entitäten-Karte von Home Assistant. */
@@ -527,6 +742,10 @@
       name: "Kühlbetrieb", area: "cooling", icon: "mdi:snowflake",
       status: ["status", "day_temp", "reserve", "room"],
       groups: { "Kühlen": ["above", "from", "to", "after"], "Taupunktwächter": ["guard", "reserve_stop", "reserve_start", "notify"] },
+    },
+    abtauen: {
+      name: "Abtaudiagnose", area: "defrost", icon: "mdi:snowflake-melt",
+      status: ["status", "last", "today"], groups: { "Diagramm": ["days"] },
     },
     arbeitszahl: {
       name: "Arbeitszahl", area: "efficiency", icon: "mdi:chart-line",
@@ -634,6 +853,7 @@
 
   customElements.define(ROOMS, RoomCard);
   customElements.define(FUNCTION, FunctionCard);
+  customElements.define(DEFROST, DefrostCard);
   customElements.define(WATER, WaterCard);
 
   window.customCards = window.customCards || [];
@@ -648,6 +868,12 @@
       type: WATER,
       name: "Warmwasser nachladen (Daikin Wärmepumpe Add-On)",
       description: "Geplanter Zeitpunkt, Tagesverlauf und was noch fehlt",
+      preview: true,
+    },
+    {
+      type: DEFROST,
+      name: "Abtaudiagnose (Daikin Wärmepumpe Add-On)",
+      description: "Lage im Abtaudiagramm und die letzten Abtauvorgänge",
       preview: true,
     },
     {

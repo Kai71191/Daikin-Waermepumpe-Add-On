@@ -27,6 +27,9 @@
           "thermal": "Thermal power",
           "electric": "Electrical power",
           "operation": "Operating state",
+          "defrost_ta": "Outdoor air (Ta)",
+          "defrost_tb": "Heat exchanger (Tb)",
+          "defrosting": "Defrosting",
           "notify": "Notify"
         },
         "data_description": {
@@ -46,6 +49,9 @@
           "thermal": "For the performance factor. May be negative while cooling.",
           "electric": "Power draw of the heat pump. For the performance factor.",
           "operation": "Heating, hot water or cooling. Splits the performance factor.",
+          "defrost_ta": "Air temperature at the outdoor unit. For the defrost diagnosis.",
+          "defrost_tb": "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
+          "defrosting": "On while defrosting. Sets the points in the defrost diagram.",
           "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
         }
       }
@@ -85,6 +91,9 @@
           "thermal": "Thermal power",
           "electric": "Electrical power",
           "operation": "Operating state",
+          "defrost_ta": "Outdoor air (Ta)",
+          "defrost_tb": "Heat exchanger (Tb)",
+          "defrosting": "Defrosting",
           "notify": "Notify"
         },
         "data_description": {
@@ -104,6 +113,9 @@
           "thermal": "For the performance factor. May be negative while cooling.",
           "electric": "Power draw of the heat pump. For the performance factor.",
           "operation": "Heating, hot water or cooling. Splits the performance factor.",
+          "defrost_ta": "Air temperature at the outdoor unit. For the defrost diagnosis.",
+          "defrost_tb": "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
+          "defrosting": "On while defrosting. Sets the points in the defrost diagram.",
           "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
         }
       },
@@ -175,6 +187,9 @@
       },
       "efficiency_enabled": {
         "name": "Active"
+      },
+      "defrost_enabled": {
+        "name": "Active"
       }
     },
     "number": {
@@ -237,6 +252,9 @@
       },
       "cooling_reserve_start": {
         "name": "Resume from reserve"
+      },
+      "defrost_days": {
+        "name": "Show points for"
       }
     },
     "time": {
@@ -487,6 +505,21 @@
             "name": "Previous period"
           }
         }
+      },
+      "defrost_status": {
+        "name": "Zone",
+        "state": {
+          "free": "No defrost",
+          "timed": "Defrost after 2 hours",
+          "now": "Defrost",
+          "active": "Defrosting"
+        }
+      },
+      "defrost_last": {
+        "name": "Last defrost"
+      },
+      "defrost_today": {
+        "name": "Defrosts today"
       }
     },
     "select": {

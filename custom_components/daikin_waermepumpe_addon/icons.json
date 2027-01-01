@@ -51,6 +51,9 @@
       },
       "efficiency_enabled": {
         "default": "mdi:chart-line"
+      },
+      "defrost_enabled": {
+        "default": "mdi:snowflake-melt"
       }
     },
     "number": {
@@ -113,6 +116,9 @@
       },
       "cooling_reserve_start": {
         "default": "mdi:water-check-outline"
+      },
+      "defrost_days": {
+        "default": "mdi:calendar-range"
       }
     },
     "time": {
@@ -231,6 +237,15 @@
       },
       "efficiency_cool_year": {
         "default": "mdi:snowflake"
+      },
+      "defrost_status": {
+        "default": "mdi:chart-scatter-plot"
+      },
+      "defrost_last": {
+        "default": "mdi:history"
+      },
+      "defrost_today": {
+        "default": "mdi:calendar-today"
       }
     },
     "select": {

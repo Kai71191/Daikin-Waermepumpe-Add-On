@@ -31,6 +31,9 @@ CONF_FLOW = "flow"
 CONF_THERMAL = "thermal"
 CONF_ELECTRIC = "electric"
 CONF_OPERATION = "operation"
+CONF_DEFROST_TA = "defrost_ta"
+CONF_DEFROST_TB = "defrost_tb"
+CONF_DEFROSTING = "defrosting"
 CONF_NOTIFY = "notify"
 CONF_ROOMS = "rooms"
 ENTITY_KEYS = (
@@ -50,6 +53,9 @@ ENTITY_KEYS = (
     CONF_THERMAL,
     CONF_ELECTRIC,
     CONF_OPERATION,
+    CONF_DEFROST_TA,
+    CONF_DEFROST_TB,
+    CONF_DEFROSTING,
 )
 
 # Bereiche (je ein Gerät) und was sie mindestens brauchen
@@ -59,6 +65,7 @@ COMPRESSOR = "compressor"
 LOCK = "lock"
 COOLING = "cooling"
 EFFICIENCY = "efficiency"
+DEFROST = "defrost"
 # Gerät ohne Einstellungen, je Raum ein Taupunkt
 ROOMS = "rooms"
 REQUIRED = {
@@ -68,6 +75,7 @@ REQUIRED = {
     LOCK: (CONF_CONTACT,),
     COOLING: (CONF_MODE, CONF_DAY_TEMP),
     EFFICIENCY: (CONF_THERMAL, CONF_ELECTRIC, CONF_COMPRESSOR),
+    DEFROST: (CONF_DEFROST_TA, CONF_DEFROST_TB),
 }
 DEVICE_NAMES = {
     WATER: "Warmwasser nachladen",
@@ -76,6 +84,7 @@ DEVICE_NAMES = {
     LOCK: "WP Sperre",
     COOLING: "Kühlbetrieb",
     EFFICIENCY: "Arbeitszahl",
+    DEFROST: "Abtaudiagnose",
     ROOMS: "Räume",
 }
 
@@ -165,6 +174,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "notify": True,
     },
     EFFICIENCY: {"enabled": True},
+    # So viele Tage bleiben die Abtaupunkte im Diagramm
+    DEFROST: {"enabled": True, "days": 7},
 }
 
 
@@ -246,6 +257,7 @@ SCHEMAS: dict[str, vol.Schema] = {
         }
     ),
     EFFICIENCY: vol.Schema({"enabled": bool}),
+    DEFROST: vol.Schema({"enabled": bool, "days": _whole(1, 31)}),
 }
 
 

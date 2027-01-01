@@ -21,10 +21,12 @@ from homeassistant.util import dt as dt_util
 from .const import (
     COMPRESSOR,
     CONF_DAY_TEMP,
+    CONF_DEFROSTING,
     CONF_MODE,
     CONF_OUTDOOR,
     CONF_WATER_TEMP,
     COOLING,
+    DEFROST,
     EFFICIENCY,
     HEATER,
     LOCK,
@@ -76,6 +78,8 @@ COOLING_STATES = [
     "failed",
     "unavailable",
 ]
+
+DEFROST_STATES = ["free", "timed", "now", "active"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -279,6 +283,27 @@ SENSORS = (
         key="next_release",
         device_class=SensorDeviceClass.TIMESTAMP,
         value=lambda m, now: m.lock.next_times(now)[1],
+    ),
+    AddonSensorDescription(
+        area=DEFROST,
+        key="status",
+        device_class=SensorDeviceClass.ENUM,
+        options=DEFROST_STATES,
+        value=lambda m, _: m.defrost.status,
+    ),
+    AddonSensorDescription(
+        area=DEFROST,
+        key="last",
+        needs=CONF_DEFROSTING,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value=lambda m, _: _parsed(m.defrost.last and m.defrost.last["at"]),
+    ),
+    AddonSensorDescription(
+        area=DEFROST,
+        key="today",
+        needs=CONF_DEFROSTING,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value=lambda m, now: m.defrost.today(now),
     ),
 )
 
