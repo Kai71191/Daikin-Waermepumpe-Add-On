@@ -18,6 +18,7 @@ from .const import (
     CONF_COMPRESSOR,
     CONF_DEFROST_TA,
     CONF_DEFROST_TB,
+    CONF_DEFROST_TE,
     CONF_DEFROSTING,
     CONF_THERMAL,
     DEFROST,
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 # Grenzlinien aus dem Servicehandbuch (Werkseinstellung) als
 # (Außenluft Ta, Wärmetauscher Tb) in °C
 # Darüber wird nicht abgetaut, darunter erst nach Ablauf der Zeitgrenze
-UPPER = ((-25.0, -13.0), (5.0, -1.0), (10.0, -1.0))
+UPPER = ((-25.0, -14.0), (-20.0, -11.0), (5.0, -1.0), (10.0, -1.0))
 # Darunter wird das Abtauen angefordert
 LOWER = ((-25.0, -32.0), (2.5, -10.0), (10.0, -10.0))
 # Linker Rand des Diagramms
@@ -47,8 +48,9 @@ LOOKBACK = timedelta(minutes=3)
 LONGEST = timedelta(minutes=20)
 # Längere Lücken zählen nicht zur Laufzeit
 GAP = timedelta(minutes=2)
-# Die Wärmeleistung vor dem Abtauen ist der mittlere Wert dieser Zeitspanne
-HEAT_SPAN = timedelta(minutes=10)
+# Wärmeleistung und Verdampfungstemperatur vor dem Abtauen sind der mittlere
+# Wert dieser Zeitspanne
+SPAN = timedelta(minutes=10)
 
 
 def limit(line: tuple[tuple[float, float], ...], ta: float) -> float:
@@ -81,18 +83,28 @@ def run_limit(ta: float | None) -> int | None:
 def cause_of(event: dict[str, Any]) -> str | None:
     """Was das Abtauen nach dem Handbuch ausgelöst hat.
 
-    cold: Wärmetauscher kalt genug, time: Zeitgrenze erreicht, early: keins von
-    beiden. Kleine Abweichungen der Messwerte sind erlaubt.
+    cold: kalt genug, time: Zeitgrenze erreicht, early: kalt, aber vor der Zeit,
+    warm: gar nicht kalt genug. Das Handbuch nennt Wärmetauscher oder
+    Verdampfungstemperatur, deshalb zählt die kältere der beiden. Kleine
+    Abweichungen der Messwerte sind erlaubt.
     """
-    ta, tb, run = event["ta"], event["tb"], event["run"]
-    if ta is None or tb is None or run is None:
+    ta, run = event["ta"], event["run"]
+    known = [value for value in (event["tb"], event.get("te")) if value is not None]
+    if ta is None or run is None or not known:
         return None
+    if min(known) > limit(UPPER, ta) + 1:
+        return "warm"
     if run >= MIN_RUN - 2:
-        if tb <= limit(LOWER, ta) + 1:
+        if min(known) <= limit(LOWER, ta) + 1:
             return "cold"
-        if tb <= limit(UPPER, ta) + 1 and run >= (run_limit(ta) or 0) - 5:
+        if run >= (run_limit(ta) or 0) - 5:
             return "time"
     return "early"
+
+
+def _by_te(event: dict[str, Any], cause: str | None) -> bool:
+    """Ob der Auslöser nur mit der Verdampfungstemperatur passt."""
+    return cause in ("cold", "time") and cause != cause_of({**event, "te": None})
 
 
 def _visible(line: tuple[tuple[float, float], ...]) -> list[tuple[float, float]]:
@@ -111,9 +123,10 @@ def _on_time(states: list[State], start: datetime, end: datetime) -> timedelta:
     return total
 
 
-def _kilowatts(values: list[float]) -> float | None:
-    """Mittlere Wärmeleistung in kW."""
-    return round(median(values) / 1000, 1) if values else None
+def _middle(values: Iterable[float | None], factor: float = 1) -> float | None:
+    """Mittlerer Wert, auf eine Stelle gerundet."""
+    known = [value for value in values if value is not None]
+    return round(median(known) * factor, 1) if known else None
 
 
 def coldest(
@@ -137,7 +150,7 @@ class DefrostWatch:
     def __init__(self, manager: AddonManager) -> None:
         """Initialisieren."""
         self.manager = manager
-        # {"at", "end", "ta", "tb", "run", "heat"}; end ist None, solange
+        # {"at", "end", "ta", "tb", "te", "run", "heat"}; end ist None, solange
         # abgetaut wird. run sind Minuten, heat kW vor dem Beginn
         self.events: list[dict[str, Any]] = []
         # Verdichterlaufzeit in Sekunden seit dem letzten Abtauen
@@ -147,7 +160,8 @@ class DefrostWatch:
         # Aus diesen Entitäten stammen die gemerkten Vorgänge
         self._source: list[str | None] | None = None
         self._recent: deque[tuple[datetime, float | None, float | None]] = deque()
-        self._heat: deque[tuple[datetime, float]] = deque()
+        # Wärmeleistung und Verdampfungstemperatur bei laufendem Verdichter
+        self._before: deque[tuple[datetime, float | None, float | None]] = deque()
         self._ran_at: datetime | None = None
 
     def load(self, data: dict[str, Any]) -> None:
@@ -206,6 +220,7 @@ class DefrostWatch:
         """Angezeigter Stand."""
         return {
             "position": self.position,
+            "te": self.manager.number(CONF_DEFROST_TE),
             "status": self.status,
             "running": self.manager.switch_state(CONF_COMPRESSOR),
             "run": int(self.run // 60),
@@ -217,15 +232,19 @@ class DefrostWatch:
         """Alles für die Abtaukarte."""
         entities = self.manager.entities
         ta, tb = self.position
+        te = self.manager.number(CONF_DEFROST_TE)
         since = now - timedelta(days=self.settings["days"])
         return {
             "enabled": self.settings["enabled"],
             "ta": ta,
             "tb": tb,
+            "te": te,
             "ta_entity": entities[CONF_DEFROST_TA],
             "tb_entity": entities[CONF_DEFROST_TB],
+            "te_entity": entities[CONF_DEFROST_TE],
             "defrost_entity": entities[CONF_DEFROSTING],
             "zone": zone_of(ta, tb),
+            "te_zone": zone_of(ta, te),
             "active": self.active,
             "running": self.manager.switch_state(CONF_COMPRESSOR),
             "upper": _visible(UPPER),
@@ -243,9 +262,11 @@ class DefrostWatch:
             "events": [
                 {
                     "heat": None,
+                    "te": None,
                     **event,
                     "zone": zone_of(event["ta"], event["tb"]),
-                    "cause": cause_of(event),
+                    "cause": (cause := cause_of(event)),
+                    "by_te": _by_te(event, cause),
                 }
                 for event in self.events
                 if datetime.fromisoformat(event["at"]) >= since
@@ -259,7 +280,7 @@ class DefrostWatch:
             self._close(dt_util.utcnow())
             self._last = self._ran_at = None
             self._recent.clear()
-            self._heat.clear()
+            self._before.clear()
 
     # --------------------------------------------------------------- Prüfung
 
@@ -273,7 +294,7 @@ class DefrostWatch:
         self._recent.append((now, *self.position))
         while self._recent[0][0] < now - LOOKBACK:
             self._recent.popleft()
-        self._measure_heat(now)
+        self._measure(now)
         active = self.manager.switch_state(CONF_DEFROSTING)
         if active is None or active is self._last:
             return
@@ -291,7 +312,8 @@ class DefrostWatch:
                     "run": int(self.run // 60)
                     if self.events and self.manager.entities[CONF_COMPRESSOR]
                     else None,
-                    "heat": _kilowatts([value for _, value in self._heat]),
+                    "heat": _middle((heat for _, heat, _ in self._before), 1 / 1000),
+                    "te": _middle(te for *_, te in self._before),
                 }
             )
         elif not active:
@@ -326,13 +348,13 @@ class DefrostWatch:
         self._ran_at = now if running else None
 
     @callback
-    def _measure_heat(self, now: datetime) -> None:
-        """Wärmeleistung bei laufendem Verdichter merken."""
-        value = self.manager.number(CONF_THERMAL)
-        if value is not None and self._ran_at and not self.active:
-            self._heat.append((now, value))
-        while self._heat and self._heat[0][0] < now - HEAT_SPAN:
-            self._heat.popleft()
+    def _measure(self, now: datetime) -> None:
+        """Wärmeleistung und Verdampfungstemperatur merken."""
+        if self._ran_at and not self.active:
+            number = self.manager.number
+            self._before.append((now, number(CONF_THERMAL), number(CONF_DEFROST_TE)))
+        while self._before and self._before[0][0] < now - SPAN:
+            self._before.popleft()
 
     # ---------------------------------------------------------- Vergangenheit
 
@@ -347,6 +369,7 @@ class DefrostWatch:
                 CONF_DEFROSTING,
                 CONF_COMPRESSOR,
                 CONF_THERMAL,
+                CONF_DEFROST_TE,
             )
         ]
         if source == self._source:
@@ -371,7 +394,7 @@ class DefrostWatch:
             at = datetime.fromisoformat(event["at"])
             for known in self.events:
                 if abs(datetime.fromisoformat(known["at"]) - at) <= LOOKBACK:
-                    for key in ("run", "heat"):
+                    for key in ("run", "heat", "te"):
                         if event[key] is None:
                             event[key] = known.get(key)
         first = datetime.fromisoformat(found[0]["at"]) - LOOKBACK
@@ -386,7 +409,7 @@ class DefrostWatch:
         from homeassistant.components.recorder import get_instance, history  # noqa: PLC0415
 
         hass = self.manager.hass
-        ta_id, tb_id, flag, compressor, thermal = source
+        ta_id, tb_id, flag, compressor, thermal, te_id = source
 
         async def states(
             start: datetime, end: datetime, *ids: str | None
@@ -406,7 +429,7 @@ class DefrostWatch:
         # Ohne Zustand ist die Einheit unbekannt, dann bleibt die Leistung leer
         if thermal and hass.states.get(thermal) is None:
             thermal = None
-        factor = 1000 if self.manager.unit(thermal) == "kW" else 1
+        factor = 1 if self.manager.unit(thermal) == "kW" else 1 / 1000
         past = await states(now - KEEP, now, flag, compressor)
         running = past.get(compressor or "", [])
         found: list[dict[str, Any]] = []
@@ -426,8 +449,12 @@ class DefrostWatch:
                 outside = [_number(s) for s in near.get(ta_id or "", [])]
                 ta = next((v for v in reversed(outside) if v is not None), None)
                 ta, tb = coldest((ta, _number(s)) for s in near.get(tb_id or "", []))
-                power = await states(at - HEAT_SPAN, at, thermal) if thermal else {}
-                heat = [_number(s) for s in power.get(thermal or "", [])]
+                wanted = [eid for eid in (thermal, te_id) if eid]
+                shortly = await states(at - SPAN, at, *wanted) if wanted else {}
+                heat, te = (
+                    [_number(s) for s in shortly.get(eid or "", [])]
+                    for eid in (thermal, te_id)
+                )
                 found.append(
                     {
                         "at": at.isoformat(),
@@ -437,9 +464,8 @@ class DefrostWatch:
                         "run": int(_on_time(running, ended, at).total_seconds() // 60)
                         if ended and compressor
                         else None,
-                        "heat": _kilowatts(
-                            [value * factor for value in heat if value is not None]
-                        ),
+                        "heat": _middle(heat, factor),
+                        "te": _middle(te),
                     }
                 )
             before = state.state

@@ -25,12 +25,13 @@ async def test_flow_guesses_known_entities(hass, plant):
                 "input_number.temperatur_heute", "sensor.daikin_can_tvbh",
                 "sensor.daikin_can_thermische_leistung", "sensor.daikin_can_betriebsart",
                 "sensor.daikin_uart_aussenlufttemperatur", "sensor.daikin_uart_temperatur_lamellenwarmetauscher",
+                "sensor.daikin_uart_verdampfungstemperatur",
                 "binary_sensor.daikin_uart_abtauvorgang", "sensor.power_highest_peak_time_today"):
         hass.states.async_set(eid, "1")
     flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     guess = {str(k): k.description["suggested_value"] for k in flow["data_schema"].schema
              if k.description and "suggested_value" in k.description}
-    assert len(guess) == 20
+    assert len(guess) == 21
     assert guess["grid"] == "sensor.shellypro3em_00aabbccddee_total_active_power"
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
     assert result["errors"] == {"base": "incomplete"}

@@ -22,8 +22,10 @@ async def test_past_comes_from_the_recorder(recorder_mock, hass, freezer):
     plant = Plant(hass, freezer)
     await plant.setup()
     await plant.switch("verdichter", True)
+    # Sonst haben der Anfangszustand und der erste Wert denselben Zeitstempel
+    freezer.tick(timedelta(seconds=1))
     for tb, ta in ((-8, 1.5), (-11, -3)):
-        plant.set(ta=ta, tb=-4, waerme=4000 - 100 * tb)
+        plant.set(ta=ta, tb=-4, te=tb - 3, waerme=4000 - 100 * tb)
         freezer.tick(timedelta(minutes=30))
         plant.set(tb=tb)
         freezer.tick(timedelta(minutes=1))
@@ -41,7 +43,7 @@ async def test_past_comes_from_the_recorder(recorder_mock, hass, freezer):
     assert [(e["ta"], e["tb"]) for e in events] == [(1.5, -8), (-3, -11)]
     assert [dt_util.parse_datetime(e["end"]) - dt_util.parse_datetime(e["at"]) for e in events] == [timedelta(minutes=4)] * 2
     # Die Laufzeit davor ist erst ab dem zweiten Vorgang bekannt: 20 + 31 Minuten
-    assert [(e["run"], e["heat"]) for e in events] == [(None, 4.8), (51, 5.1)]
+    assert [(e["run"], e["heat"], e["te"]) for e in events] == [(None, 4.8, -11), (51, 5.1, -14)]
     assert plant.m.defrost.run // 60 == 20
     await plant.switch("abtauen", True)
     await plant.reload()

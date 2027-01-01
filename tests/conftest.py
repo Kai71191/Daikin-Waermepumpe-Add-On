@@ -36,6 +36,7 @@ OPTIONS = {
     "operation": "sensor.betriebsart",
     "defrost_ta": "sensor.ta",
     "defrost_tb": "sensor.tb",
+    "defrost_te": "sensor.te",
     "defrosting": "input_boolean.abtauen",
     "rooms": [
         {"name": "Bad", "etage": "Obergeschoss", "taupunkt": "sensor.bad_tp"},

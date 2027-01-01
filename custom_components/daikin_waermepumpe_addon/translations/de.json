@@ -30,6 +30,7 @@
           "operation": "Betriebsart",
           "defrost_ta": "Außenluft (Ta)",
           "defrost_tb": "Wärmetauscher (Tb)",
+          "defrost_te": "Verdampfungstemperatur (Te)",
           "defrosting": "Abtauvorgang",
           "notify": "Benachrichtigung an"
         },
@@ -53,6 +54,7 @@
           "operation": "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
           "defrost_ta": "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
           "defrost_tb": "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
+          "defrost_te": "Optional. Zeigt in der Abtaudiagnose, ob sie statt des Wärmetauschers das Abtauen auslöst.",
           "defrosting": "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }
@@ -96,6 +98,7 @@
           "operation": "Betriebsart",
           "defrost_ta": "Außenluft (Ta)",
           "defrost_tb": "Wärmetauscher (Tb)",
+          "defrost_te": "Verdampfungstemperatur (Te)",
           "defrosting": "Abtauvorgang",
           "notify": "Benachrichtigung an"
         },
@@ -119,6 +122,7 @@
           "operation": "Heizen, Warmwasser oder Kühlen. Teilt die Arbeitszahl auf.",
           "defrost_ta": "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
           "defrost_tb": "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
+          "defrost_te": "Optional. Zeigt in der Abtaudiagnose, ob sie statt des Wärmetauschers das Abtauen auslöst.",
           "defrosting": "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
           "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
         }

@@ -666,6 +666,10 @@ F_DE = {
         "Wärmetauscher (Tb)",
         "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
     ),
+    "defrost_te": (
+        "Verdampfungstemperatur (Te)",
+        "Optional. Zeigt in der Abtaudiagnose, ob sie statt des Wärmetauschers das Abtauen auslöst.",
+    ),
     "defrosting": (
         "Abtauvorgang",
         "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
@@ -724,6 +728,10 @@ F_EN = {
     "defrost_tb": (
         "Heat exchanger (Tb)",
         "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
+    ),
+    "defrost_te": (
+        "Evaporating temperature (Te)",
+        "Optional. Shows in the defrost diagnosis whether it triggers the defrost instead of the heat exchanger.",
     ),
     "defrosting": (
         "Defrosting",

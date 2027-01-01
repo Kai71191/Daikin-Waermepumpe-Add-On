@@ -233,6 +233,8 @@ liste: true           # die letzten fünf Abtauvorgänge
 
 Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmetauscher (Tb) des Außengeräts. Mit dem „Abtauvorgang“ (ein, solange abgetaut wird) kommen die blauen Punkte dazu.
 
+Die Verdampfungstemperatur (Te) ist freiwillig. Das Handbuch nennt für das Diagramm „Te oder Tb“, ohne zu sagen, wonach sich welches Gerät richtet. Te ist meist einige Grad kälter. Ist sie zugeordnet, steht sie neben Tb im Diagramm und bei jedem Abtauvorgang, und beim Auslöser zählt die kältere der beiden.
+
 | Bereich | Bedeutung |
 | --- | --- |
 | Kein Abtauen | Der Wärmetauscher ist warm genug |
@@ -248,8 +250,8 @@ Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang 
 
 - Ein Punkt zeigt den kältesten Wärmetauscher in den drei Minuten vor der Meldung. Beim Abtauen wird er schnell warm, der Punkt läge sonst zu hoch. Antippen zeigt Uhrzeit, Werte, Laufzeit, Dauer und Auslöser.
 - Beim ersten Start werden frühere Abtauvorgänge aus der Aufzeichnung von Home Assistant geholt, so weit sie reicht.
-- Ein hohler Punkt ist ein Vorgang, der früher kam, als es die Werte oben erlauben. Kommt das oft vor, rechnet dein Gerät anders als hier angenommen.
-- Ist die Wärmeleistung zugeordnet, merkt sich die Diagnose den mittleren Wert der letzten zehn Minuten vor dem Abtauen. So siehst du, ob bei hoher Leistung früher abgetaut wird.
+- Ein hohler Punkt ist ein Vorgang, den die Werte oben nicht erklären: Er kam zu früh, oder Wärmetauscher und Verdampfung waren zu warm. Kommt das oft vor, rechnet dein Gerät anders als hier angenommen.
+- Ist die Wärmeleistung zugeordnet, merkt sich die Diagnose den mittleren Wert der letzten zehn Minuten vor dem Abtauen, ebenso bei Te. So siehst du, ob bei hoher Leistung früher abgetaut wird.
 - Die Grenzen stammen aus Daikin-Servicehandbüchern in Werkseinstellung. Die Zeitgrenzen und das Ende des Abtauens sind für Klimageräte der Reihe RZQ beschrieben, andere Außengeräte können abweichen.
 - Die Linien reichen bis −25 °C, das Diagramm beginnt bei −20 °C. Kältere Werte sind am Rand eingezeichnet.
 - Die Diagnose zeigt nur an, sie greift nicht in die Wärmepumpe ein.

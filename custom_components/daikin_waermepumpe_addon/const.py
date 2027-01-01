@@ -34,6 +34,7 @@ CONF_ELECTRIC = "electric"
 CONF_OPERATION = "operation"
 CONF_DEFROST_TA = "defrost_ta"
 CONF_DEFROST_TB = "defrost_tb"
+CONF_DEFROST_TE = "defrost_te"
 CONF_DEFROSTING = "defrosting"
 CONF_NOTIFY = "notify"
 CONF_ROOMS = "rooms"
@@ -57,6 +58,7 @@ ENTITY_KEYS = (
     CONF_OPERATION,
     CONF_DEFROST_TA,
     CONF_DEFROST_TB,
+    CONF_DEFROST_TE,
     CONF_DEFROSTING,
 )
 

@@ -121,6 +121,8 @@
     svg .guide { stroke:var(--primary-text-color,#212121); opacity:.45; stroke-dasharray:2 3; }
     svg .event { fill:var(--blue); stroke:var(--ha-card-background,var(--card-background-color,#fff)); stroke-width:1.5; }
     svg .event.odd { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--blue); stroke-width:2; }
+    svg line.te { stroke:var(--primary-text-color,#212121); stroke-width:1.5; }
+    svg circle.te { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--primary-text-color,#212121); stroke-width:2; }
     svg .split { stroke:var(--warn); stroke-dasharray:3 4; }
     svg .event.picked { stroke:var(--primary-text-color,#212121); stroke-width:2; }
     svg .here { fill:var(--tone); stroke:var(--primary-text-color,#212121); stroke-width:2; stroke-dasharray:none; }
@@ -562,7 +564,9 @@
     timed: { level: "warn", icon: "mdi:timer-sand", name: "Abtauen nach Zeit" },
     now: { level: "bad", icon: "mdi:snowflake-alert", name: "Abtauen angefordert" },
   };
-  const CAUSES = { cold: "Temperatur", time: "Zeitgrenze", early: "früher als im Handbuch" };
+  const CAUSES = { cold: "Temperatur", time: "Zeitgrenze", early: "zu früh laut Handbuch", warm: "zu warm laut Handbuch" };
+  const odd = (event) => event.cause === "early" || event.cause === "warm";
+  const hours = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} h`;
   const length = (minutes) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
   const clamp = (value, [low, high]) => Math.min(high, Math.max(low, value));
 
@@ -583,7 +587,7 @@
       const { level, icon, name } = ZONES[d.zone];
       const { run, min_run: min, max_run: max } = d;
       let title = name, text;
-      if (d.zone === "free") text = "Der Wärmetauscher ist warm genug.";
+      if (d.zone === "free") text = d.te_zone && d.te_zone !== "free" ? `Der Wärmetauscher ist warm genug, Te liegt aber im Bereich „${ZONES[d.te_zone].name}“.` : "Der Wärmetauscher ist warm genug.";
       else if (d.zone === "timed") {
         title = `Abtauen nach ${max / 60} Stunden`;
         text = run === null ? "Gezählt wird die Laufzeit des Verdichters seit dem letzten Abtauen."
@@ -639,8 +643,13 @@
       const events = d.events.filter((e) => e.ta !== null && e.tb !== null).map((event) => {
         const point = { key: event.at, event, x: x(clamp(event.ta, TA)), y: y(clamp(event.tb, TB)) };
         points.push(point);
-        return `<circle class="event ${event.cause === "early" ? "odd" : ""} ${event.at === this._picked ? "picked" : ""}" cx="${point.x}" cy="${point.y}" r="5" opacity="${(1 - 0.65 * clamp(age(event), [0, 1])).toFixed(2)}"/>`;
+        return `<circle class="event ${odd(event) ? "odd" : ""} ${event.at === this._picked ? "picked" : ""}" cx="${point.x}" cy="${point.y}" r="5" opacity="${(1 - 0.65 * clamp(age(event), [0, 1])).toFixed(2)}"/>`;
       }).join("");
+      // Verdampfungstemperatur unter dem aktuellen oder dem angetippten Punkt
+      const evaporating = (ta, tb, te) => te === null || ta === null || tb === null ? "" : `<line class="te" x1="${x(clamp(ta, TA))}" x2="${x(clamp(ta, TA))}" y1="${y(clamp(tb, TB))}" y2="${y(clamp(te, TB))}"/>
+        <circle class="te" cx="${x(clamp(ta, TA))}" cy="${y(clamp(te, TB))}" r="4.5"/><text class="name on" x="${x(clamp(ta, TA)) + 9}" y="${y(clamp(te, TB)) + 4}">Te</text>`;
+      const chosen = d.events.find((e) => e.at === this._picked) ?? (d.active ? null : d);
+      const te = chosen ? evaporating(chosen.ta, chosen.tb, chosen.te) : "";
       let here = "", outside = false;
       if (d.zone) {
         const point = { key: "now", x: x(clamp(d.ta, TA)), y: y(clamp(d.tb, TB)) };
@@ -651,9 +660,9 @@
       }
       this._scale = { W, points };
       const level = d.active ? "plan" : d.zone ? ZONES[d.zone].level : "none";
-      return `<div class="legend2"><span class="${level}"><i class="k4"></i>Jetzt</span>${d.defrost_entity ? `<span><i class="k5"></i>Abgetaut, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}</span>` : ""}${d.events.some((e) => e.cause === "early") ? `<span><i class="k6"></i>Früher als im Handbuch</span>` : ""}</div>
+      return `<div class="legend2"><span class="${level}"><i class="k4"></i>Jetzt</span>${d.defrost_entity ? `<span><i class="k5"></i>Abgetaut, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}</span>` : ""}${d.events.some(odd) ? `<span><i class="k6"></i>Nicht nach Handbuch</span>` : ""}</div>
         <div class="plot"><svg width="${W}" height="${H}" role="img" aria-label="Abtaudiagramm: Außenluft ${num(d.ta)} °C, Wärmetauscher ${num(d.tb)} °C, Bereich ${d.zone ? ZONES[d.zone].name : "unbekannt"}">
-        ${zones}${grid.join("")}${edges}${names}<text x="0" y="12">Wärmetauscher Tb in °C</text><text x="${right}" y="${H - 4}" text-anchor="end">Außenluft Ta in °C</text>${events}${here}</svg><div class="tip" hidden></div></div>
+        ${zones}${grid.join("")}${edges}${names}<text x="0" y="12">Wärmetauscher Tb${d.te_entity ? " und Verdampfung Te" : ""} in °C</text><text x="${right}" y="${H - 4}" text-anchor="end">Außenluft Ta in °C</text>${events}${te}${here}</svg><div class="tip" hidden></div></div>
         ${outside ? `<p class="legend">Der aktuelle Wert liegt außerhalb des Diagramms und ist am Rand eingezeichnet.</p>` : ""}`;
     }
 
@@ -694,10 +703,10 @@
       const d = this._data;
       const { event } = point;
       const rows = event
-        ? [`<b>${this._day(event.at)}, ${clock(ms(event.at), this._zone)}</b>`, `Ta ${num(event.ta)} °C, Tb ${num(event.tb)} °C`,
+        ? [`<b>${this._day(event.at)}, ${clock(ms(event.at), this._zone)}</b>`, `Ta ${num(event.ta)} °C, Tb ${num(event.tb)} °C`, event.te === null ? "" : `Te ${num(event.te)} °C`,
             event.run === null ? "" : `Nach ${length(event.run)} Laufzeit`, event.heat === null ? "" : `Wärmeleistung ${num(event.heat)} kW`,
-            event.end ? `Dauer ${this._lasted(event)}` : "", event.cause ? `Auslöser: ${CAUSES[event.cause]}` : ""]
-        : ["<b>Jetzt</b>", `Ta ${num(d.ta)} °C, Tb ${num(d.tb)} °C`];
+            event.end ? `Dauer ${this._lasted(event)}` : "", event.cause ? odd(event) ? `Nicht erklärt, ${CAUSES[event.cause]}` : `Auslöser: ${CAUSES[event.cause]}${event.by_te ? " nach Te" : ""}` : ""]
+        : ["<b>Jetzt</b>", `Ta ${num(d.ta)} °C, Tb ${num(d.tb)} °C`, d.te === null ? "" : `Te ${num(d.te)} °C`];
       tip.innerHTML = rows.filter(Boolean).map((row, i) => (i ? `<span>${row}</span>` : row)).join("");
       tip.hidden = false;
       const { offsetWidth: width, offsetHeight: height } = tip;
@@ -717,16 +726,18 @@
         // Beim Abtauen läuft er auf die Endtemperatur zu.
         const start = d.upper_limit + 10;
         const pos = (value) => clamp(((start - value) / (start - d.lower_limit)) * 100, [0, 100]);
-        const text = {
-          free: `Noch ${num(d.tb - d.upper_limit)} K bis zum Zeitbereich`,
-          timed: `Noch ${num(d.tb - d.lower_limit)} K bis zur Anforderung`,
+        const until = (value, zone) => ({
+          free: `Noch ${num(value - d.upper_limit)} K bis zum Zeitbereich`,
+          timed: `Noch ${num(value - d.lower_limit)} K bis zur Anforderung`,
           now: "Kalt genug zum Abtauen",
-        }[d.zone];
+        })[zone];
         const [level, icon, state] = d.active
           ? ["blue", "mdi:snowflake-melt", "Fertig bei etwa 12 °C"]
-          : [ZONES[d.zone].level, ZONES[d.zone].icon, text];
+          : [ZONES[d.zone].level, ZONES[d.zone].icon, until(d.tb, d.zone)];
         rows.push(cond(level, "Wärmetauscher (Tb)", d.tb_entity, `${num(d.tb)} °C`, d.active ? clamp(((d.tb + 15) / 27) * 100, [0, 100]) : pos(d.tb), d.active ? null : pos(d.upper_limit), icon, state,
           `Grenzen ${num(d.upper_limit)} und ${num(d.lower_limit)} °C bei <button data-entity="${esc(d.ta_entity)}">Ta ${num(d.ta)} °C</button>`));
+        if (d.te_zone && !d.active)
+          rows.push(cond(ZONES[d.te_zone].level, "Verdampfung (Te)", d.te_entity, `${num(d.te)} °C`, pos(d.te), pos(d.upper_limit), ZONES[d.te_zone].icon, until(d.te, d.te_zone), ""));
       }
       if (d.run !== null && !d.active) {
         const { run, min_run: min } = d;
@@ -744,13 +755,13 @@
       if (!rows.length) return `<p class="legend">In den letzten ${d.days} Tagen wurde nicht abgetaut.</p>`;
       const heat = d.events.some((e) => e.heat !== null);
       const columns = [["Beginn", (e) => `<i title="${e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}`],
-        ["Laufzeit", (e) => e.run === null ? "–" : `${e.run} min`], heat ? ["Wärme", (e) => e.heat === null ? "–" : `${num(e.heat)} kW`] : ["Dauer", (e) => this._lasted(e)],
-        ["Ta", (e) => `${num(e.ta)}°`], ["Tb", (e) => `${num(e.tb)}°`]];
+        ["Laufzeit", (e) => e.run === null ? "–" : hours(e.run)], heat ? ["kW", (e) => num(e.heat)] : ["Dauer", (e) => this._lasted(e)],
+        ...["ta", "tb", ...(d.te_entity ? ["te"] : [])].map((key) => [`T${key[1]}`, (e) => e[key] === null ? "–" : `${num(e[key])}°`])];
       const counts = Object.entries(CAUSES).map(([cause, text]) => [d.events.filter((e) => e.cause === cause).length, text]).filter(([n]) => n);
       return `<table class="runs"><caption>Letzte Abtauvorgänge</caption><thead><tr>${columns.map(([name]) => `<th scope="col">${name}</th>`).join("")}</tr></thead><tbody>${rows
         .map((e) => `<tr class="${e.zone ? ZONES[e.zone].level : "none"}">${columns.map(([, cell]) => `<td>${cell(e)}</td>`).join("")}</tr>`).join("")}</tbody></table>
         ${counts.length ? `<p class="legend"><b>Auslöser, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}:</b> ${counts.map(([n, text]) => `${n} × ${text}`).join(", ")}</p>` : ""}
-        <p class="legend">Heute ${d.today}-mal abgetaut. Laufzeit: Verdichter seit dem Abtauen davor.</p>`;
+        <p class="legend">Heute ${d.today}-mal abgetaut. Laufzeit: Verdichter seit dem Abtauen davor.${heat ? " kW: Wärmeleistung vor dem Abtauen." : ""}</p>`;
     }
 
     _render() {

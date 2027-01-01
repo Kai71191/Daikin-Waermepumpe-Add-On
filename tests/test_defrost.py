@@ -6,7 +6,7 @@ import pytest
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.daikin_waermepumpe_addon.defrost import LOWER, UPPER, cause_of, limit, run_limit, zone_of
+from custom_components.daikin_waermepumpe_addon.defrost import LOWER, UPPER, _by_te, cause_of, limit, run_limit, zone_of
 
 ZONE = "sensor.abtaudiagnose_bereich"
 
@@ -18,7 +18,7 @@ def state(plant, eid=ZONE):
 @pytest.mark.parametrize(("ta", "upper", "lower"), [
     (-20, -11, -28), (-15, -9, -24), (-10, -7, -20), (-5, -5, -16), (0, -3, -12), (2.5, -2, -10), (5, -1, -10), (10, -1, -10),
     # Außerhalb des Diagramms gilt der Rand
-    (-25, -13, -32), (-30, -13, -32), (18, -1, -10)])
+    (-25, -14, -32), (-30, -14, -32), (18, -1, -10)])
 def test_lines_match_the_diagram(ta, upper, lower):
     assert limit(UPPER, ta) == pytest.approx(upper)
     assert limit(LOWER, ta) == pytest.approx(lower)
@@ -35,11 +35,33 @@ def test_time_limit_depends_on_the_outside_air():
 
 @pytest.mark.parametrize(("ta", "tb", "run", "cause"), [
     (0, -13, 30, "cold"), (0, -11.2, 25, "cold"), (0, -13, 15, "early"),
-    (0, -6, 118, "time"), (0, -6, 48, "early"), (0, -1, 200, "early"),
+    (0, -6, 118, "time"), (0, -6, 48, "early"), (0, -1, 200, "warm"), (1.5, -0.5, 200, "warm"),
     (-8, -10, 130, "early"), (-8, -10, 360, "time"),
     (0, -6, None, None), (None, None, 50, None)])
 def test_cause_follows_the_manual(ta, tb, run, cause):
     assert cause_of({"ta": ta, "tb": tb, "run": run}) == cause
+
+
+@pytest.mark.parametrize(("te", "run", "cause", "by_te"), [
+    # Wärmetauscher zu warm, die Verdampfungstemperatur liegt aber im Bereich
+    (-4, 200, "time", True), (-13, 40, "cold", True), (-4, 60, "early", False), (-1, 200, "warm", False)])
+def test_evaporating_temperature_can_explain_it(te, run, cause, by_te):
+    event = {"ta": 1.5, "tb": -0.5, "te": te, "run": run}
+    assert (cause_of(event), _by_te(event, cause_of(event))) == (cause, by_te)
+
+
+async def test_evaporating_temperature_is_recorded(plant):
+    await plant.start()
+    await plant.switch("verdichter", True)
+    plant.set(ta=1.5, tb=-0.5, te=-4.2)
+    await plant.wait(minutes=12)
+    # Beim Umschalten sackt der Druck kurz ab
+    plant.set(te=-21)
+    await plant.wait(seconds=30)
+    await plant.switch("abtauen", True)
+    data = plant.m.defrost.card_data(dt_util.utcnow())
+    assert data["events"][0]["te"] == -4.2
+    assert (data["te"], data["zone"], data["te_zone"]) == (-21, "free", "now")
 
 
 async def test_zone_is_shown(plant):
