@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 
 import pytest
 
+from homeassistant.util import dt as dt_util
+
 from custom_components.daikin_waermepumpe_addon.schedule import temperature_at
 
 PLANNED = "sensor.warmwasser_nachladen_geplantes_nachladen"
@@ -115,6 +117,22 @@ async def test_card(plant, hass, hass_ws_client):
     data = (await client.receive_json())["event"]
     assert (data["pv"], data["pv_enabled"], data["early"]) == (True, True, False)
     assert (data["pv_expected"], data["warm_expected"], data["expected"]) == (7.6, 7.9, 7.6)
+
+
+@pytest.mark.parametrize("time", ["13:50", "18:30"])
+async def test_peak_is_shown_when_today_is_already_decided(plant, hass, time):
+    """Entität erst am Nachmittag zugeordnet: Die Linie fehlt trotzdem nicht."""
+    plant.set(ww_ist=44, aussen=12, pv_spitze="2026-12-30T11:30:00+00:00")
+    await plant.start(_without=["pv_peak"])
+    await plant.at("2026-12-30 11:00:00")
+    assert plant.m.water.result["code"] == "early"
+    await plant.at(f"2026-12-30 {time}:00")
+    hass.config_entries.async_update_entry(plant.entry, options={**plant.entry.options, "pv_peak": "sensor.pv_spitze"})
+    await hass.async_block_till_done()
+    data = plant.m.water.card_data(dt_util.utcnow())
+    assert (data["pv"], data["pv_at"], data["at"]) == (False, "2026-12-30T11:30:00+00:00", "2026-12-30T13:00:00+00:00")
+    await plant.wait(minutes=5)
+    assert len(plant.presses) == 1
 
 
 def test_between_two_hours():

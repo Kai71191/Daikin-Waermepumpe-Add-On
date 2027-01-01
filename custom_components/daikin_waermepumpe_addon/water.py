@@ -95,7 +95,15 @@ class WaterControl:
             "current": self.manager.number(CONF_WATER_TEMP),
             "outside": self.manager.number(CONF_OUTDOOR),
             "curve": dict(self.curve),
+            "peak": self._shown_peak(now),
         }
+
+    def _shown_peak(self, now: datetime) -> str | None:
+        """PV-Spitze für die Karte, auch wenn für heute schon entschieden ist."""
+        if known := (self.today(now) or {}).get("peak"):
+            return known
+        peak = self._peak(dt_util.as_local(now).date())
+        return dt_util.as_utc(peak).isoformat() if peak else None
 
     def today(self, now: datetime) -> dict[str, Any] | None:
         """Plan für heute, solange die Funktion eingeschaltet ist."""
@@ -388,6 +396,7 @@ class WaterControl:
         zone = dt_util.get_default_time_zone()
         target = manager.number(CONF_WATER_TARGET)
         plan = self.today(now) or {}
+        peak = self._shown_peak(now)
         result = self.result
         if result and result["at"] < local_time(day, "00:00", zone).isoformat():
             result = None
@@ -407,11 +416,9 @@ class WaterControl:
             "early": settings["early"] and not plan.get("pv"),
             "pv": plan.get("pv", False),
             "pv_enabled": settings["pv"] and bool(manager.entities[CONF_PV_PEAK]),
-            "pv_at": plan.get("peak"),
-            "pv_expected": temperature_at(
-                self.curve, datetime.fromisoformat(plan["peak"])
-            )
-            if plan.get("peak")
+            "pv_at": peak,
+            "pv_expected": temperature_at(self.curve, datetime.fromisoformat(peak))
+            if peak
             else None,
             "pv_colder": settings["pv_colder"],
             "warm_at": plan.get("warm_at"),
