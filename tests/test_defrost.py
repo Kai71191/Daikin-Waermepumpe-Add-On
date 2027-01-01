@@ -60,6 +60,23 @@ async def test_evaporating_temperature_is_recorded(plant):
     assert (data["te"], data["zone"], data["te_zone"]) == (-21, "free", "now")
 
 
+async def test_unknown_evaporating_temperature_changes_nothing(plant):
+    """Manche Außengeräte kennen Te nur beim Abtauen, nicht beim Heizen."""
+    await plant.start()
+    await plant.switch("verdichter", True)
+    plant.set(ta=1.5, tb=-0.5, te="unknown")
+    for _ in range(2):
+        await plant.wait(minutes=15)
+        await plant.switch("abtauen", True)
+        plant.set(te=-20)
+        await plant.wait(minutes=3)
+        plant.set(te="unknown")
+        await plant.switch("abtauen", False)
+    data = plant.m.defrost.card_data(dt_util.utcnow())
+    assert [e["te"] for e in data["events"]] == [None, None]
+    assert (data["te"], data["te_zone"], data["events"][1]["cause"]) == (None, None, "warm")
+
+
 async def test_zone_is_shown(plant):
     await plant.start()
     for ta, tb, zone in ((2, 1, "free"), (2, -5, "timed"), (2, -11, "now"), (-15, -11, "timed"), (-15, -5, "free")):

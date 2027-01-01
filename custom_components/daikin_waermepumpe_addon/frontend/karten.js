@@ -565,6 +565,8 @@
   };
   const CAUSES = { cold: "Temperatur", time: "Zeitgrenze", early: "zu früh laut Handbuch", warm: "zu warm laut Handbuch" };
   const odd = (event) => event.cause === "early" || event.cause === "warm";
+  // Manche Außengeräte messen Te beim Heizen nicht, dann bleibt es überall weg
+  const hasTe = (d) => d.te !== null || d.events.some((event) => event.te !== null);
   const hours = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} h`;
   const length = (minutes) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
   const clamp = (value, [low, high]) => Math.min(high, Math.max(low, value));
@@ -652,7 +654,7 @@
       const level = d.active ? "plan" : d.zone ? ZONES[d.zone].level : "none";
       return `<div class="legend2"><span class="${level}"><i class="k4"></i>Jetzt</span>${d.defrost_entity ? `<span><i class="k5"></i>Abgetaut, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}</span>` : ""}${d.events.some(odd) ? `<span><i class="k6"></i>Nicht nach Handbuch</span>` : ""}</div>
         <div class="plot"><svg width="${W}" height="${H}" role="img" aria-label="Abtaudiagramm: Außenluft ${num(d.ta)} °C, Wärmetauscher ${num(d.tb)} °C, Bereich ${d.zone ? ZONES[d.zone].name : "unbekannt"}">
-        ${zones}${grid.join("")}${edges}${names}<text x="0" y="12">Wärmetauscher Tb${d.te_entity ? " und Verdampfung Te" : ""} in °C</text><text x="${right}" y="${H - 4}" text-anchor="end">Außenluft Ta in °C</text>${events}${te}${here}</svg><div class="tip" hidden></div></div>
+        ${zones}${grid.join("")}${edges}${names}<text x="0" y="12">Wärmetauscher Tb${hasTe(d) ? " und Verdampfung Te" : ""} in °C</text><text x="${right}" y="${H - 4}" text-anchor="end">Außenluft Ta in °C</text>${events}${te}${here}</svg><div class="tip" hidden></div></div>
         ${outside ? `<p class="legend">Der aktuelle Wert liegt außerhalb des Diagramms und ist am Rand eingezeichnet.</p>` : ""}`;
     }
 
@@ -745,7 +747,7 @@
       const heat = d.events.some((e) => e.heat !== null);
       const columns = [["Beginn", (e) => `<i title="${e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}`],
         ["Laufzeit", (e) => e.run === null ? "–" : hours(e.run)], heat ? ["kW", (e) => num(e.heat)] : ["Dauer", (e) => this._lasted(e)],
-        ...["ta", "tb", ...(d.te_entity ? ["te"] : [])].map((key) => [`T${key[1]}`, (e) => e[key] === null ? "–" : `${num(e[key])}°`])];
+        ...["ta", "tb", ...(hasTe(d) ? ["te"] : [])].map((key) => [`T${key[1]}`, (e) => e[key] === null ? "–" : `${num(e[key])}°`])];
       const counts = Object.entries(CAUSES).map(([cause, text]) => [d.events.filter((e) => e.cause === cause).length, text]).filter(([n]) => n);
       return `<table class="runs"><caption>Letzte Abtauvorgänge</caption><thead><tr>${columns.map(([name]) => `<th scope="col">${name}</th>`).join("")}</tr></thead><tbody>${rows
         .map((e) => `<tr class="${e.zone ? ZONES[e.zone].level : "none"}">${columns.map(([, cell]) => `<td>${cell(e)}</td>`).join("")}</tr>`).join("")}</tbody></table>

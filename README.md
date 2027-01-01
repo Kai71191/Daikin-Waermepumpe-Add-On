@@ -233,7 +233,7 @@ liste: true           # die letzten fünf Abtauvorgänge
 
 Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmetauscher (Tb) des Außengeräts. Mit dem „Abtauvorgang“ (ein, solange abgetaut wird) kommen die blauen Punkte dazu.
 
-Die Verdampfungstemperatur (Te) ist freiwillig. Das Handbuch nennt für das Diagramm „Te oder Tb“, ohne zu sagen, wonach sich welches Gerät richtet. Te ist meist einige Grad kälter. Ist sie zugeordnet, steht sie neben Tb im Diagramm und bei jedem Abtauvorgang, und beim Auslöser zählt die kältere der beiden.
+Die Verdampfungstemperatur (Te) ist freiwillig. Das Handbuch nennt für das Diagramm „Te oder Tb“. Te gibt es nur bei Außengeräten, deren Drucksensor beim Heizen auf der Niederdruckseite sitzt (zum Beispiel ERLQ016CAW1 und RRLQ011CAW1). Dort steht sie neben Tb im Diagramm und bei jedem Abtauvorgang, und beim Auslöser zählt die kältere der beiden. Bei RRLQ006CAV3 und RRLQ008CAV3 sitzt er auf der Hochdruckseite, dort zählt nur Tb, und das Feld bleibt leer.
 
 | Bereich | Bedeutung |
 | --- | --- |

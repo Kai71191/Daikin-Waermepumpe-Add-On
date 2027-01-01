@@ -54,7 +54,7 @@
           "operation": "Heating, hot water or cooling. Splits the performance factor.",
           "defrost_ta": "Air temperature at the outdoor unit. For the defrost diagnosis.",
           "defrost_tb": "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
-          "defrost_te": "Optional. Shows in the defrost diagnosis whether it triggers the defrost instead of the heat exchanger.",
+          "defrost_te": "Optional. Only for outdoor units that measure it while heating. Leave empty for RRLQ006 and RRLQ008 (CAV3).",
           "defrosting": "On while defrosting. Sets the points in the defrost diagram.",
           "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
         }
@@ -122,7 +122,7 @@
           "operation": "Heating, hot water or cooling. Splits the performance factor.",
           "defrost_ta": "Air temperature at the outdoor unit. For the defrost diagnosis.",
           "defrost_tb": "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
-          "defrost_te": "Optional. Shows in the defrost diagnosis whether it triggers the defrost instead of the heat exchanger.",
+          "defrost_te": "Optional. Only for outdoor units that measure it while heating. Leave empty for RRLQ006 and RRLQ008 (CAV3).",
           "defrosting": "On while defrosting. Sets the points in the defrost diagram.",
           "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
         }

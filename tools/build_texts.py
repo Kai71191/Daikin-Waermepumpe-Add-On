@@ -668,7 +668,7 @@ F_DE = {
     ),
     "defrost_te": (
         "Verdampfungstemperatur (Te)",
-        "Optional. Zeigt in der Abtaudiagnose, ob sie statt des Wärmetauschers das Abtauen auslöst.",
+        "Optional. Nur für Außengeräte, die sie beim Heizen messen. Bei RRLQ006 und RRLQ008 (CAV3) leer lassen.",
     ),
     "defrosting": (
         "Abtauvorgang",
@@ -731,7 +731,7 @@ F_EN = {
     ),
     "defrost_te": (
         "Evaporating temperature (Te)",
-        "Optional. Shows in the defrost diagnosis whether it triggers the defrost instead of the heat exchanger.",
+        "Optional. Only for outdoor units that measure it while heating. Leave empty for RRLQ006 and RRLQ008 (CAV3).",
     ),
     "defrosting": (
         "Defrosting",
