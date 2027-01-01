@@ -238,10 +238,10 @@ Die Verdampfungstemperatur (Te) ist freiwillig. Das Handbuch nennt für das Diag
 | Bereich | Bedeutung |
 | --- | --- |
 | Kein Abtauen | Der Wärmetauscher ist warm genug |
-| Abtauen nach Zeit | Kalt, aber abgetaut wird erst nach 2 Stunden Laufzeit des Verdichters, bei −5 °C und kälter nach 6 Stunden |
+| Abtauen nach 2 Stunden | Kalt, aber abgetaut wird erst nach 2 Stunden Laufzeit des Verdichters |
 | Abtauen angefordert | Kalt genug zum Abtauen, frühestens aber nach 25 Minuten Laufzeit |
 
-Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang endet bei etwa 12 °C am Wärmetauscher, spätestens nach 10 Minuten.
+Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang endet, wenn der Wärmetauscher 12 °C erreicht, das Wasser auf 2,5 °C abkühlt oder der Hochdruck zu hoch wird, spätestens nach 10 Minuten.
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
@@ -252,7 +252,8 @@ Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang 
 - Beim ersten Start werden frühere Abtauvorgänge aus der Aufzeichnung von Home Assistant geholt, so weit sie reicht.
 - Ein hohler Punkt ist ein Vorgang, den die Werte oben nicht erklären: Er kam zu früh, oder Wärmetauscher und Verdampfung waren zu warm. Kommt das oft vor, rechnet dein Gerät anders als hier angenommen.
 - Ist die Wärmeleistung zugeordnet, merkt sich die Diagnose den mittleren Wert der letzten zehn Minuten vor dem Abtauen, ebenso bei Te. So siehst du, ob bei hoher Leistung früher abgetaut wird.
-- Die Grenzen stammen aus Daikin-Servicehandbüchern in Werkseinstellung. Die Zeitgrenzen und das Ende des Abtauens sind für Klimageräte der Reihe RZQ beschrieben, andere Außengeräte können abweichen.
+- Laut Handbuch sorgt im Heizbetrieb das Abtauen auch dafür, dass Öl zum Verdichter zurückkommt. Ein seltener, kurzer Vorgang ohne Eis kann also gewollt sein. Wann das ausgelöst wird, steht dort nicht.
+- Die Werte stammen aus dem Daikin-Servicehandbuch ESIE12-04A für die Außengeräte ERLQ004–008CAV3, ERLQ011–016CA und ERHQ011–016BA in Werkseinstellung. Andere Geräte können abweichen.
 - Die Linien reichen bis −25 °C, das Diagramm beginnt bei −20 °C. Kältere Werte sind am Rand eingezeichnet.
 - Die Diagnose zeigt nur an, sie greift nicht in die Wärmepumpe ein.
 

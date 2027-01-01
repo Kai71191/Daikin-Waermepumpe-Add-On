@@ -28,7 +28,7 @@ from .const import (
 if TYPE_CHECKING:
     from .manager import AddonManager
 
-# Grenzlinien aus dem Servicehandbuch (Werkseinstellung) als
+# Grenzlinien aus dem Servicehandbuch ESIE12-04A (ERLQ004-008CAV3) als
 # (Außenluft Ta, Wärmetauscher Tb) in °C
 # Darüber wird nicht abgetaut, darunter erst nach Ablauf der Zeitgrenze
 UPPER = ((-25.0, -14.0), (-20.0, -11.0), (5.0, -1.0), (10.0, -1.0))
@@ -39,6 +39,8 @@ LEFT = -20.0
 
 # So viele Minuten muss der Verdichter seit dem letzten Abtauen mindestens laufen
 MIN_RUN = 25
+# Zwischen den Linien wird nach dieser Laufzeit abgetaut
+MAX_RUN = 120
 
 KEEP = timedelta(days=31)
 # Der Wärmetauscher wird beim Abtauen schnell warm. Kommt die Meldung etwas
@@ -73,13 +75,6 @@ def zone_of(ta: float | None, tb: float | None) -> str | None:
     return "timed" if tb > limit(LOWER, ta) else "now"
 
 
-def run_limit(ta: float | None) -> int | None:
-    """Zeitgrenze in Minuten Verdichterlaufzeit, je nach Außenluft."""
-    if ta is None:
-        return None
-    return 120 if ta > -5 else 360
-
-
 def cause_of(event: dict[str, Any]) -> str | None:
     """Was das Abtauen nach dem Handbuch ausgelöst hat.
 
@@ -97,7 +92,7 @@ def cause_of(event: dict[str, Any]) -> str | None:
     if run >= MIN_RUN - 2:
         if min(known) <= limit(LOWER, ta) + 1:
             return "cold"
-        if run >= (run_limit(ta) or 0) - 5:
+        if run >= MAX_RUN - 5:
             return "time"
     return "early"
 
@@ -250,7 +245,7 @@ class DefrostWatch:
             "upper": _visible(UPPER),
             "lower": _visible(LOWER),
             "min_run": MIN_RUN,
-            "max_run": run_limit(ta),
+            "max_run": MAX_RUN,
             "upper_limit": None if ta is None else round(limit(UPPER, ta), 1),
             "lower_limit": None if ta is None else round(limit(LOWER, ta), 1),
             "days": self.settings["days"],

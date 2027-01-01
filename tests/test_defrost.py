@@ -6,7 +6,7 @@ import pytest
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.daikin_waermepumpe_addon.defrost import LOWER, UPPER, _by_te, cause_of, limit, run_limit, zone_of
+from custom_components.daikin_waermepumpe_addon.defrost import LOWER, UPPER, _by_te, cause_of, limit, zone_of
 
 ZONE = "sensor.abtaudiagnose_bereich"
 
@@ -29,14 +29,10 @@ def test_zones():
     assert zone_of(None, 1) is None and zone_of(1, None) is None
 
 
-def test_time_limit_depends_on_the_outside_air():
-    assert [run_limit(ta) for ta in (None, 3, -4.9, -5, -12)] == [None, 120, 120, 360, 360]
-
-
 @pytest.mark.parametrize(("ta", "tb", "run", "cause"), [
     (0, -13, 30, "cold"), (0, -11.2, 25, "cold"), (0, -13, 15, "early"),
     (0, -6, 118, "time"), (0, -6, 48, "early"), (0, -1, 200, "warm"), (1.5, -0.5, 200, "warm"),
-    (-8, -10, 130, "early"), (-8, -10, 360, "time"),
+    (-8, -10, 130, "time"), (-8, -10, 90, "early"),
     (0, -6, None, None), (None, None, 50, None)])
 def test_cause_follows_the_manual(ta, tb, run, cause):
     assert cause_of({"ta": ta, "tb": tb, "run": run}) == cause

@@ -524,7 +524,7 @@
         "name": "Bereich",
         "state": {
           "free": "Kein Abtauen",
-          "timed": "Abtauen nach Zeit",
+          "timed": "Abtauen nach 2 Stunden",
           "now": "Abtauen angefordert",
           "active": "Taut gerade ab"
         }

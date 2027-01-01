@@ -556,13 +556,13 @@ R = [
         "Zone",
         dict(
             free="Kein Abtauen",
-            timed="Abtauen nach Zeit",
+            timed="Abtauen nach 2 Stunden",
             now="Abtauen angefordert",
             active="Taut gerade ab",
         ),
         dict(
             free="No defrost",
-            timed="Defrost after time limit",
+            timed="Defrost after 2 hours",
             now="Defrost requested",
             active="Defrosting",
         ),

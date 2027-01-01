@@ -123,7 +123,6 @@
     svg .event.odd { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--blue); stroke-width:2; }
     svg line.te { stroke:var(--primary-text-color,#212121); stroke-width:1.5; }
     svg circle.te { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--primary-text-color,#212121); stroke-width:2; }
-    svg .split { stroke:var(--warn); stroke-dasharray:3 4; }
     svg .event.picked { stroke:var(--primary-text-color,#212121); stroke-width:2; }
     svg .here { fill:var(--tone); stroke:var(--primary-text-color,#212121); stroke-width:2; stroke-dasharray:none; }
     svg .here.out { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--tone); stroke-width:3; }
@@ -561,7 +560,7 @@
   const TB = [-30, 5];
   const ZONES = {
     free: { level: "good", icon: "mdi:check-circle", name: "Kein Abtauen" },
-    timed: { level: "warn", icon: "mdi:timer-sand", name: "Abtauen nach Zeit" },
+    timed: { level: "warn", icon: "mdi:timer-sand", name: "Abtauen nach 2 Stunden" },
     now: { level: "bad", icon: "mdi:snowflake-alert", name: "Abtauen angefordert" },
   };
   const CAUSES = { cold: "Temperatur", time: "Zeitgrenze", early: "zu früh laut Handbuch", warm: "zu warm laut Handbuch" };
@@ -586,16 +585,15 @@
       if (!d.zone) return ["none", "mdi:help-circle-outline", "Ein Messwert fehlt", "Außenluft oder Wärmetauscher liefern keinen Wert."];
       const { level, icon, name } = ZONES[d.zone];
       const { run, min_run: min, max_run: max } = d;
-      let title = name, text;
+      let text;
       if (d.zone === "free") text = d.te_zone && d.te_zone !== "free" ? `Der Wärmetauscher ist warm genug, Te liegt aber im Bereich „${ZONES[d.te_zone].name}“.` : "Der Wärmetauscher ist warm genug.";
-      else if (d.zone === "timed") {
-        title = `Abtauen nach ${max / 60} Stunden`;
+      else if (d.zone === "timed")
         text = run === null ? "Gezählt wird die Laufzeit des Verdichters seit dem letzten Abtauen."
           : run < max ? `Spätestens in ${length(max - run)} Laufzeit ist es so weit.` : "Die Zeit ist um, Abtauen ist fällig.";
-      } else
+      else
         text = run === null ? `Der Wärmetauscher ist kalt genug. Abgetaut wird frühestens nach ${min} Minuten Laufzeit.`
           : run < min ? `Der Wärmetauscher ist kalt genug, frühestens in ${length(min - run)} Laufzeit geht es los.` : `Der Wärmetauscher ist kalt genug, und die ${min} Minuten Laufzeit sind um.`;
-      return [level, icon, title, d.running === false ? "Der Verdichter steht gerade." : text];
+      return [level, icon, name, d.running === false ? "Der Verdichter steht gerade." : text];
     }
 
     _chart() {
@@ -626,17 +624,9 @@
         grid.push(`<line class="${v ? "grid" : "axis"}" x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
       const label = (on, text, a, b, anchor) =>
         `<text class="name ${on ? "on" : ""}" x="${x(a)}" y="${y(b)}" text-anchor="${anchor}">${text}</text>`;
-      // Unter -5 °C gilt eine längere Zeitgrenze
-      const limitAt = (points, v) => {
-        const i = points.findIndex(([a]) => a >= v);
-        const [[a0, b0], [a1, b1]] = [points[i - 1], points[i]];
-        return b0 + ((b1 - b0) * (v - a0)) / (a1 - a0);
-      };
       const names = label(shown === "free", ZONES.free.name, -19.3, 1.6, "start")
-        + label(shown === "timed" && d.ta <= -5, "nach 6 h", -19.3, -14.6, "start")
-        + label(shown === "timed" && d.ta > -5, "nach 2 h", 9.3, -8.8, "end")
-        + label(shown === "now", `Abtauen ab ${d.min_run} Minuten`, 9.3, -27.8, "end")
-        + `<line class="split" x1="${x(-5)}" x2="${x(-5)}" y1="${y(limitAt(d.upper, -5))}" y2="${y(limitAt(d.lower, -5))}"/>`;
+        + label(shown === "timed", ZONES.timed.name, -19.3, -14.6, "start")
+        + label(shown === "now", `Abtauen ab ${d.min_run} Minuten`, 9.3, -27.8, "end");
       const points = [];
       // Ältere Vorgänge verblassen
       const age = (event) => (Date.now() - ms(event.at)) / (d.days * 86400000);
@@ -740,8 +730,7 @@
           rows.push(cond(ZONES[d.te_zone].level, "Verdampfung (Te)", d.te_entity, `${num(d.te)} °C`, pos(d.te), pos(d.upper_limit), ZONES[d.te_zone].icon, until(d.te, d.te_zone), ""));
       }
       if (d.run !== null && !d.active) {
-        const { run, min_run: min } = d;
-        const max = d.max_run ?? 120;
+        const { run, min_run: min, max_run: max } = d;
         rows.push(cond(run >= max ? "warn" : "muted", "Seit dem letzten Abtauen", d.defrost_entity, length(run), clamp((run / max) * 100, [0, 100]), (min / max) * 100,
           run >= max ? "mdi:timer-check-outline" : "mdi:timer-sand",
           run < min ? `Frühestens in ${length(min - run)}` : run < max ? `Noch ${length(max - run)} bis zur Zeitgrenze` : "Zeitgrenze erreicht", "Laufzeit des Verdichters"));
