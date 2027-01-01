@@ -520,8 +520,8 @@
         "name": "Bereich",
         "state": {
           "free": "Kein Abtauen",
-          "timed": "Abtauen nach 2 Stunden",
-          "now": "Abtauen",
+          "timed": "Abtauen nach Zeit",
+          "now": "Abtauen angefordert",
           "active": "Taut gerade ab"
         }
       },

@@ -6,7 +6,7 @@ import pytest
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.daikin_waermepumpe_addon.defrost import LOWER, UPPER, limit, zone_of
+from custom_components.daikin_waermepumpe_addon.defrost import LOWER, UPPER, cause_of, limit, run_limit, zone_of
 
 ZONE = "sensor.abtaudiagnose_bereich"
 
@@ -18,7 +18,7 @@ def state(plant, eid=ZONE):
 @pytest.mark.parametrize(("ta", "upper", "lower"), [
     (-20, -11, -28), (-15, -9, -24), (-10, -7, -20), (-5, -5, -16), (0, -3, -12), (2.5, -2, -10), (5, -1, -10), (10, -1, -10),
     # Außerhalb des Diagramms gilt der Rand
-    (-25, -11, -28), (18, -1, -10)])
+    (-25, -13, -32), (-30, -13, -32), (18, -1, -10)])
 def test_lines_match_the_diagram(ta, upper, lower):
     assert limit(UPPER, ta) == pytest.approx(upper)
     assert limit(LOWER, ta) == pytest.approx(lower)
@@ -27,6 +27,19 @@ def test_lines_match_the_diagram(ta, upper, lower):
 def test_zones():
     assert [zone_of(0, tb) for tb in (4, -2.9, -3, -11.9, -12, -25)] == ["free", "free", "timed", "timed", "now", "now"]
     assert zone_of(None, 1) is None and zone_of(1, None) is None
+
+
+def test_time_limit_depends_on_the_outside_air():
+    assert [run_limit(ta) for ta in (None, 3, -4.9, -5, -12)] == [None, 120, 120, 360, 360]
+
+
+@pytest.mark.parametrize(("ta", "tb", "run", "cause"), [
+    (0, -13, 30, "cold"), (0, -11.2, 25, "cold"), (0, -13, 15, "early"),
+    (0, -6, 118, "time"), (0, -6, 48, "early"), (0, -1, 200, "early"),
+    (-8, -10, 130, "early"), (-8, -10, 360, "time"),
+    (0, -6, None, None), (None, None, 50, None)])
+def test_cause_follows_the_manual(ta, tb, run, cause):
+    assert cause_of({"ta": ta, "tb": tb, "run": run}) == cause
 
 
 async def test_zone_is_shown(plant):
@@ -81,6 +94,26 @@ async def test_running_time_since_last_defrost(plant):
     await plant.reload()
     await plant.wait(minutes=5)
     assert 44 <= plant.m.defrost.run / 60 <= 45
+
+
+async def test_heat_before_the_defrost(plant):
+    await plant.start()
+    await plant.switch("verdichter", True)
+    plant.set(waerme=9000)
+    await plant.wait(minutes=15)
+    plant.set(waerme=5200)
+    await plant.wait(minutes=11)
+    # Fällt schon ab, bevor die Meldung kommt
+    plant.set(waerme=300)
+    await plant.wait(seconds=40)
+    await plant.switch("abtauen", True)
+    assert plant.m.defrost.last["heat"] == 5.2
+    await plant.wait(minutes=5)
+    await plant.switch("abtauen", False)
+    plant.set(waerme="unavailable")
+    await plant.wait(minutes=12)
+    await plant.switch("abtauen", True)
+    assert plant.m.defrost.last["heat"] is None
 
 
 async def test_restart_and_dropouts_make_no_events(plant):
@@ -154,3 +187,13 @@ async def test_card_data(plant, hass_ws_client):
     await plant.switch("abtauen", True)
     data = (await client.receive_json())["event"]
     assert data["active"] and data["events"][0]["zone"] == "timed" and data["today"] == 1
+    # Vor dem ersten bekannten Abtauen ist die Laufzeit offen und damit auch der Auslöser
+    assert data["events"][0]["cause"] is None
+    assert (data["min_run"], data["max_run"], data["upper"][0], data["lower"][0]) == (25, 120, [-20, -11], [-20, -28])
+
+
+async def test_events_of_older_versions_are_shown(plant):
+    await plant.start()
+    plant.m.defrost.events = [{"at": dt_util.utcnow().isoformat(), "end": None, "ta": 1, "tb": -6, "run": 50}]
+    event = plant.m.defrost.card_data(dt_util.utcnow())["events"][0]
+    assert (event["heat"], event["cause"]) == (None, "early")

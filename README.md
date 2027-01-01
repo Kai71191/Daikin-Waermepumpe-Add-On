@@ -236,18 +236,22 @@ Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmeta
 | Bereich | Bedeutung |
 | --- | --- |
 | Kein Abtauen | Der Wärmetauscher ist warm genug |
-| Abtauen nach 2 Stunden | Kalt, aber abgetaut wird erst nach Ablauf der zwei Stunden |
-| Abtauen | So kalt, dass sofort abgetaut wird |
+| Abtauen nach Zeit | Kalt, aber abgetaut wird erst nach 2 Stunden Laufzeit des Verdichters, bei −5 °C und kälter nach 6 Stunden |
+| Abtauen angefordert | Kalt genug zum Abtauen, frühestens aber nach 25 Minuten Laufzeit |
+
+Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang endet bei etwa 12 °C am Wärmetauscher, spätestens nach 10 Minuten.
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
 | Aktiv | Ein | Schaltet die Diagnose ein oder aus |
 | Punkte anzeigen für | 7 Tage | So lange bleibt ein Abtauvorgang im Diagramm, höchstens 31 Tage |
 
-- Ein Punkt zeigt den kältesten Wärmetauscher in den drei Minuten vor der Meldung. Beim Abtauen wird er schnell warm, der Punkt läge sonst zu hoch. Antippen zeigt Uhrzeit, Werte und Dauer.
+- Ein Punkt zeigt den kältesten Wärmetauscher in den drei Minuten vor der Meldung. Beim Abtauen wird er schnell warm, der Punkt läge sonst zu hoch. Antippen zeigt Uhrzeit, Werte, Laufzeit, Dauer und Auslöser.
 - Beim ersten Start werden frühere Abtauvorgänge aus der Aufzeichnung von Home Assistant geholt, so weit sie reicht.
-- „Seit dem letzten Abtauen“ zählt die Laufzeit des Verdichters. Ob die Wärmepumpe ihre zwei Stunden genauso zählt, ist nicht bekannt.
-- Unter −20 °C und über 10 °C Außenluft gilt der Grenzwert am Rand des Diagramms.
+- Ein hohler Punkt ist ein Vorgang, der früher kam, als es die Werte oben erlauben. Kommt das oft vor, rechnet dein Gerät anders als hier angenommen.
+- Ist die Wärmeleistung zugeordnet, merkt sich die Diagnose den mittleren Wert der letzten zehn Minuten vor dem Abtauen. So siehst du, ob bei hoher Leistung früher abgetaut wird.
+- Die Grenzen stammen aus Daikin-Servicehandbüchern in Werkseinstellung. Die Zeitgrenzen und das Ende des Abtauens sind für Klimageräte der Reihe RZQ beschrieben, andere Außengeräte können abweichen.
+- Die Linien reichen bis −25 °C, das Diagramm beginnt bei −20 °C. Kältere Werte sind am Rand eingezeichnet.
 - Die Diagnose zeigt nur an, sie greift nicht in die Wärmepumpe ein.
 
 ## Einstellungen im Dashboard

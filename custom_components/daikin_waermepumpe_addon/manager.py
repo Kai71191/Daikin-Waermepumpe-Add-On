@@ -388,9 +388,14 @@ class AddonManager:
             return None
         if not math.isfinite(value):
             return None
-        if state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) == "kW":
+        if self.unit(eid) == "kW":
             value *= 1000
         return value
+
+    def unit(self, eid: str | None) -> str | None:
+        """Einheit einer Entität."""
+        state = self.hass.states.get(eid) if eid else None
+        return state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) if state else None
 
     async def async_call(
         self, key: str, service: str, data: dict[str, Any] | None = None

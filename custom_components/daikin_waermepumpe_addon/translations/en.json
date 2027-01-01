@@ -520,8 +520,8 @@
         "name": "Zone",
         "state": {
           "free": "No defrost",
-          "timed": "Defrost after 2 hours",
-          "now": "Defrost",
+          "timed": "Defrost after time limit",
+          "now": "Defrost requested",
           "active": "Defrosting"
         }
       },
