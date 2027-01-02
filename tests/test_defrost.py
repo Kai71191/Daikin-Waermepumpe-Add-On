@@ -31,7 +31,10 @@ def test_zones():
 
 @pytest.mark.parametrize(("ta", "tb", "run", "cause"), [
     (0, -13, 30, "cold"), (0, -11.2, 25, "cold"), (0, -13, 15, "early"),
-    (0, -6, 118, "time"), (0, -6, 48, "early"), (0, -1, 200, "warm"), (1.5, -0.5, 200, "warm"),
+    (0, -6, 118, "time"), (0, -6, 48, "early"), (0, -1, 200, "warm"),
+    # Warm genug, aber nach rund 9,5 Stunden Laufzeit
+    (1.5, -0.5, 567, "runtime"), (1, -1, 571, "runtime"), (1, -2, 571, "runtime"), (1, -4, 571, "time"),
+    (2.5, 0, None, None), (1.5, -0.5, 479, "warm"), (1.5, -0.5, 200, "warm"),
     (-8, -10, 130, "time"), (-8, -10, 90, "early"),
     (0, -6, None, None), (None, None, 50, None)])
 def test_cause_follows_the_manual(ta, tb, run, cause):
@@ -75,6 +78,16 @@ async def test_unknown_evaporating_temperature_changes_nothing(plant):
     data = plant.m.defrost.card_data(dt_util.utcnow())
     assert [e["te"] for e in data["events"]] == [None, None]
     assert (data["te"], data["te_zone"], data["events"][1]["cause"]) == (None, None, "warm")
+
+
+async def test_interval_needs_two_events(plant):
+    await plant.start()
+    watch = plant.m.defrost
+    now = dt_util.utcnow()
+    event = {"at": now.isoformat(), "end": None, "ta": 1.5, "tb": -0.5, "te": None, "heat": None}
+    for runs, interval in (([567], None), ([None, 567, 571], 569), ([567, 571, 90, 200], 569)):
+        watch.events = [{**event, "run": run} for run in runs]
+        assert watch.card_data(now)["interval"] == interval
 
 
 async def test_zone_is_shown(plant):

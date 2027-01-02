@@ -32,7 +32,7 @@
   const STYLE = `
     :host { display:block; container-type:inline-size;
       --good:var(--success-color,#0aac23); --warn:var(--warning-color,#fbb315); --bad:var(--error-color,#dc3c3d);
-      --blue:var(--primary-color,#257de0); --muted:var(--secondary-text-color,#727272); --line:var(--divider-color,rgba(0,0,0,.12));
+      --blue:var(--primary-color,#257de0); --lila:color-mix(in srgb,#a855f7 65%,var(--primary-text-color,#212121)); --muted:var(--secondary-text-color,#727272); --line:var(--divider-color,rgba(0,0,0,.12));
       color:var(--primary-text-color,#212121); }
     * { box-sizing:border-box; }
     .card { background:var(--ha-card-background,var(--card-background-color,#fff));
@@ -72,7 +72,7 @@
     .vals button { min-height:28px; }
     .vals b { font-weight:500; color:var(--primary-text-color,#212121); }
     .good { --tone:var(--good); } .warn { --tone:var(--warn); } .bad { --tone:var(--bad); } .none { --tone:var(--muted); }
-    .plan { --tone:var(--blue); }
+    .plan { --tone:var(--blue); } .lila { --tone:var(--lila); }
     .conds { display:grid; gap:18px 32px; margin-top:18px; align-items:start; }
     .cond { --tone:var(--muted); display:grid; gap:6px; }
     .cond.ok { --tone:var(--good); }
@@ -123,6 +123,7 @@
     svg .event.odd { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--blue); stroke-width:2; }
     svg line.te { stroke:var(--primary-text-color,#212121); stroke-width:1.5; }
     svg circle.te { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--primary-text-color,#212121); stroke-width:2; }
+    svg .event.lila { fill:var(--lila); }
     svg .event.picked { stroke:var(--primary-text-color,#212121); stroke-width:2; }
     svg .here { fill:var(--tone); stroke:var(--primary-text-color,#212121); stroke-width:2; stroke-dasharray:none; }
     svg .here.out { fill:var(--ha-card-background,var(--card-background-color,#fff)); stroke:var(--tone); stroke-width:3; }
@@ -563,7 +564,7 @@
     timed: { level: "warn", icon: "mdi:timer-sand", name: "Abtauen nach 2 Stunden" },
     now: { level: "bad", icon: "mdi:snowflake-alert", name: "Abtauen angefordert" },
   };
-  const CAUSES = { cold: "Temperatur", time: "Zeitgrenze", early: "zu früh laut Handbuch", warm: "zu warm laut Handbuch" };
+  const CAUSES = { cold: "Temperatur", time: "Zeitgrenze", runtime: "Ölrückführung (vermutet)", early: "zu früh laut Handbuch", warm: "zu warm laut Handbuch" };
   const odd = (event) => event.cause === "early" || event.cause === "warm";
   // Manche Außengeräte messen Te beim Heizen nicht, dann bleibt es überall weg
   const hasTe = (d) => d.te !== null || d.events.some((event) => event.te !== null);
@@ -635,7 +636,7 @@
       const events = d.events.filter((e) => e.ta !== null && e.tb !== null).map((event) => {
         const point = { key: event.at, event, x: x(clamp(event.ta, TA)), y: y(clamp(event.tb, TB)) };
         points.push(point);
-        return `<circle class="event ${odd(event) ? "odd" : ""} ${event.at === this._picked ? "picked" : ""}" cx="${point.x}" cy="${point.y}" r="5" opacity="${(1 - 0.65 * clamp(age(event), [0, 1])).toFixed(2)}"/>`;
+        return `<circle class="event ${odd(event) ? "odd" : event.cause === "runtime" ? "lila" : ""} ${event.at === this._picked ? "picked" : ""}" cx="${point.x}" cy="${point.y}" r="5" opacity="${(1 - 0.65 * clamp(age(event), [0, 1])).toFixed(2)}"/>`;
       }).join("");
       // Verdampfungstemperatur unter dem aktuellen oder dem angetippten Punkt
       const evaporating = (ta, tb, te) => te === null || ta === null || tb === null ? "" : `<line class="te" x1="${x(clamp(ta, TA))}" x2="${x(clamp(ta, TA))}" y1="${y(clamp(tb, TB))}" y2="${y(clamp(te, TB))}"/>
@@ -652,7 +653,7 @@
       }
       this._scale = { W, points };
       const level = d.active ? "plan" : d.zone ? ZONES[d.zone].level : "none";
-      return `<div class="legend2"><span class="${level}"><i class="k4"></i>Jetzt</span>${d.defrost_entity ? `<span><i class="k5"></i>Abgetaut, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}</span>` : ""}${d.events.some(odd) ? `<span><i class="k6"></i>Nicht nach Handbuch</span>` : ""}</div>
+      return `<div class="legend2"><span class="${level}"><i class="k4"></i>Jetzt</span>${d.defrost_entity ? `<span><i class="k5"></i>Abgetaut, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}</span>` : ""}${d.events.some((e) => e.cause === "runtime") ? `<span class="lila"><i class="k4"></i>${CAUSES.runtime}</span>` : ""}${d.events.some(odd) ? `<span><i class="k6"></i>Nicht nach Handbuch</span>` : ""}</div>
         <div class="plot"><svg width="${W}" height="${H}" role="img" aria-label="Abtaudiagramm: Außenluft ${num(d.ta)} °C, Wärmetauscher ${num(d.tb)} °C, Bereich ${d.zone ? ZONES[d.zone].name : "unbekannt"}">
         ${zones}${grid.join("")}${edges}${names}<text x="0" y="12">Wärmetauscher Tb${hasTe(d) ? " und Verdampfung Te" : ""} in °C</text><text x="${right}" y="${H - 4}" text-anchor="end">Außenluft Ta in °C</text>${events}${te}${here}</svg><div class="tip" hidden></div></div>
         ${outside ? `<p class="legend">Der aktuelle Wert liegt außerhalb des Diagramms und ist am Rand eingezeichnet.</p>` : ""}`;
@@ -732,8 +733,16 @@
           rows.push(cond(ZONES[d.te_zone].level, "Verdampfung (Te)", d.te_entity, `${num(d.te)} °C`, pos(d.te), pos(d.upper_limit), ZONES[d.te_zone].icon, until(d.te, d.te_zone), ""));
       }
       if (d.run !== null && !d.active) {
-        const { run, min_run: min, max_run: max } = d;
-        rows.push(cond(run >= max ? "warn" : "muted", "Seit dem letzten Abtauen", d.defrost_entity, length(run), clamp((run / max) * 100, [0, 100]), (min / max) * 100,
+        const { run, min_run: min, max_run: max, interval } = d;
+        const cold = !d.zone || [d.zone, d.te_zone].some((zone) => zone && zone !== "free");
+        // Ohne Kälte zählt nur die lange Laufzeit, die beiden Stunden nicht
+        if (!cold)
+          rows.push(interval
+            ? cond("lila", "Seit dem letzten Abtauen", d.defrost_entity, length(run), clamp((run / interval) * 100, [0, 100]), null,
+              "mdi:timer-sand", run < interval ? `Noch etwa ${length(interval - run)} bis zur Ölrückführung` : "Ölrückführung ist fällig", `bisher nach ${length(interval)} Laufzeit`)
+            : cond("muted", "Seit dem letzten Abtauen", d.defrost_entity, length(run), clamp((run / max) * 100, [0, 100]), null,
+              "mdi:timer-sand", "Zählt erst im gelben Bereich", "Laufzeit des Verdichters"));
+        else rows.push(cond(run >= max ? "warn" : "muted", "Seit dem letzten Abtauen", d.defrost_entity, length(run), clamp((run / max) * 100, [0, 100]), (min / max) * 100,
           run >= max ? "mdi:timer-check-outline" : "mdi:timer-sand",
           run < min ? `Frühestens in ${length(min - run)}` : run < max ? `Noch ${length(max - run)} bis zur Zeitgrenze` : "Zeitgrenze erreicht", "Laufzeit des Verdichters"));
       }
@@ -745,13 +754,14 @@
       const rows = d.events.slice(-5).reverse();
       if (!rows.length) return `<p class="legend">In den letzten ${d.days} Tagen wurde nicht abgetaut.</p>`;
       const heat = d.events.some((e) => e.heat !== null);
-      const columns = [["Beginn", (e) => `<i title="${e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}`],
+      const columns = [["Beginn", (e) => `<i title="${e.cause === "runtime" ? CAUSES.runtime : e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}`],
         ["Laufzeit", (e) => e.run === null ? "–" : hours(e.run)], heat ? ["kW", (e) => num(e.heat)] : ["Dauer", (e) => this._lasted(e)],
         ...["ta", "tb", ...(hasTe(d) ? ["te"] : [])].map((key) => [`T${key[1]}`, (e) => e[key] === null ? "–" : `${num(e[key])}°`])];
       const counts = Object.entries(CAUSES).map(([cause, text]) => [d.events.filter((e) => e.cause === cause).length, text]).filter(([n]) => n);
       return `<table class="runs"><caption>Letzte Abtauvorgänge</caption><thead><tr>${columns.map(([name]) => `<th scope="col">${name}</th>`).join("")}</tr></thead><tbody>${rows
-        .map((e) => `<tr class="${e.zone ? ZONES[e.zone].level : "none"}">${columns.map(([, cell]) => `<td>${cell(e)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+        .map((e) => `<tr class="${e.cause === "runtime" ? "lila" : e.zone ? ZONES[e.zone].level : "none"}">${columns.map(([, cell]) => `<td>${cell(e)}</td>`).join("")}</tr>`).join("")}</tbody></table>
         ${counts.length ? `<p class="legend"><b>Auslöser, ${d.days === 1 ? "letzter Tag" : `letzte ${d.days} Tage`}:</b> ${counts.map(([n, text]) => `${n} × ${text}`).join(", ")}</p>` : ""}
+        ${d.events.some((e) => e.cause === "runtime") ? `<p class="legend"><b>Ölrückführung:</b> Der Wärmetauscher war warm genug, der Verdichter lief aber schon mindestens 8 Stunden. Beim Heizen bringt das Abtauen auch Öl zum Verdichter zurück, das ist normal.</p>` : ""}
         <p class="legend">Heute ${d.today}-mal abgetaut. Laufzeit: Verdichter seit dem Abtauen davor.${heat ? " kW: Wärmeleistung vor dem Abtauen." : ""}</p>`;
     }
 

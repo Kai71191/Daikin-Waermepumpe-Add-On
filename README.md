@@ -231,7 +231,7 @@ werte: true           # Abstand zu den Grenzen, Laufzeit seit dem letzten Abtaue
 liste: true           # die letzten fünf Abtauvorgänge
 ```
 
-Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmetauscher (Tb) des Außengeräts. Mit dem „Abtauvorgang“ (ein, solange abgetaut wird) kommen die blauen Punkte dazu.
+Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmetauscher (Tb) des Außengeräts. Mit dem „Abtauvorgang“ (ein, solange abgetaut wird) kommen die Punkte der Abtauvorgänge dazu.
 
 Die Verdampfungstemperatur (Te) ist freiwillig. Das Handbuch nennt für das Diagramm „Te oder Tb“. Te gibt es nur bei Außengeräten, deren Drucksensor beim Heizen auf der Niederdruckseite sitzt (zum Beispiel ERLQ016CAW1 und RRLQ011CAW1). Dort steht sie neben Tb im Diagramm und bei jedem Abtauvorgang, und beim Auslöser zählt die kältere der beiden. Bei RRLQ006CAV3 und RRLQ008CAV3 sitzt er auf der Hochdruckseite, dort zählt nur Tb, und das Feld bleibt leer.
 
@@ -250,9 +250,9 @@ Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang 
 
 - Ein Punkt zeigt den kältesten Wärmetauscher in den drei Minuten vor der Meldung. Beim Abtauen wird er schnell warm, der Punkt läge sonst zu hoch. Antippen zeigt Uhrzeit, Werte, Laufzeit, Dauer und Auslöser.
 - Beim ersten Start werden frühere Abtauvorgänge aus der Aufzeichnung von Home Assistant geholt, so weit sie reicht.
-- Ein hohler Punkt ist ein Vorgang, den die Werte oben nicht erklären: Er kam zu früh, oder Wärmetauscher und Verdampfung waren zu warm. Kommt das oft vor, rechnet dein Gerät anders als hier angenommen.
+- Ein hohler Punkt ist ein Vorgang, den die Werte oben nicht erklären: Er kam zu früh, oder Wärmetauscher und Verdampfung waren zu warm, ohne dass der Verdichter lange gelaufen ist. Kommt das oft vor, rechnet dein Gerät anders als hier angenommen.
 - Ist die Wärmeleistung zugeordnet, merkt sich die Diagnose den mittleren Wert der letzten zehn Minuten vor dem Abtauen, ebenso bei Te. So siehst du, ob bei hoher Leistung früher abgetaut wird.
-- Laut Handbuch sorgt im Heizbetrieb das Abtauen auch dafür, dass Öl zum Verdichter zurückkommt. Ein seltener, kurzer Vorgang ohne Eis kann also gewollt sein. Wann das ausgelöst wird, steht dort nicht.
+- Ein lila Punkt ist ein Vorgang, bei dem der Wärmetauscher warm genug war, der Verdichter seit dem letzten Abtauen aber mindestens 8 Stunden gelaufen ist. Vermutlich holt das Gerät damit Öl zum Verdichter zurück: Laut Handbuch übernimmt das im Heizbetrieb das Abtauen, einen Zeitpunkt nennt es nicht. Ab zwei solchen Vorgängen zeigt „Seit dem letzten Abtauen“, wann der nächste ansteht. Grundlage ist die mittlere Laufzeit der bisherigen.
 - Die Werte stammen aus dem Daikin-Servicehandbuch ESIE12-04A für die Außengeräte ERLQ004–008CAV3, ERLQ011–016CA und ERHQ011–016BA in Werkseinstellung. Andere Geräte können abweichen.
 - Die Linien reichen bis −25 °C, das Diagramm beginnt bei −20 °C. Kältere Werte sind am Rand eingezeichnet.
 - Die Diagnose zeigt nur an, sie greift nicht in die Wärmepumpe ein.

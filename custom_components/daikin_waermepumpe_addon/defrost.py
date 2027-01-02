@@ -41,6 +41,9 @@ LEFT = -20.0
 MIN_RUN = 25
 # Zwischen den Linien wird nach dieser Laufzeit abgetaut
 MAX_RUN = 120
+# Ohne Kälte wird nach vielen Stunden trotzdem abgetaut, vermutlich um Öl zum
+# Verdichter zurückzuholen. Kürzere Laufzeiten gelten als nicht erklärt
+LONG_RUN = 480
 
 KEEP = timedelta(days=31)
 # Der Wärmetauscher wird beim Abtauen schnell warm. Kommt die Meldung etwas
@@ -79,15 +82,18 @@ def cause_of(event: dict[str, Any]) -> str | None:
     """Was das Abtauen nach dem Handbuch ausgelöst hat.
 
     cold: kalt genug, time: Zeitgrenze erreicht, early: kalt, aber vor der Zeit,
-    warm: gar nicht kalt genug. Das Handbuch nennt Wärmetauscher oder
-    Verdampfungstemperatur, deshalb zählt die kältere der beiden. Kleine
-    Abweichungen der Messwerte sind erlaubt.
+    runtime: nicht kalt, aber nach langer Laufzeit, warm: weder noch. Das
+    Handbuch nennt Wärmetauscher oder Verdampfungstemperatur, deshalb zählt die
+    kältere der beiden. Kleine Abweichungen der Messwerte sind erlaubt.
     """
     ta, run = event["ta"], event["run"]
     known = [value for value in (event["tb"], event.get("te")) if value is not None]
     if ta is None or run is None or not known:
         return None
-    if min(known) > limit(UPPER, ta) + 1:
+    above = min(known) - limit(UPPER, ta)
+    if above > 0 and run >= LONG_RUN:
+        return "runtime"
+    if above > 1:
         return "warm"
     if run >= MIN_RUN - 2:
         if min(known) <= limit(LOWER, ta) + 1:
@@ -95,6 +101,12 @@ def cause_of(event: dict[str, Any]) -> str | None:
         if run >= MAX_RUN - 5:
             return "time"
     return "early"
+
+
+def interval_of(events: list[dict[str, Any]]) -> int | None:
+    """Laufzeit in Minuten, nach der bisher ohne Kälte abgetaut wurde."""
+    runs = [event["run"] for event in events if cause_of(event) == "runtime"]
+    return round(median(runs)) if len(runs) > 1 else None
 
 
 def _by_te(event: dict[str, Any], cause: str | None) -> bool:
@@ -246,6 +258,7 @@ class DefrostWatch:
             "lower": _visible(LOWER),
             "min_run": MIN_RUN,
             "max_run": MAX_RUN,
+            "interval": interval_of(self.events),
             "upper_limit": None if ta is None else round(limit(UPPER, ta), 1),
             "lower_limit": None if ta is None else round(limit(LOWER, ta), 1),
             "days": self.settings["days"],
