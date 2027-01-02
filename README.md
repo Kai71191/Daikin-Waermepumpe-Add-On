@@ -11,6 +11,7 @@ Zusatzfunktionen für eine Daikin-Wärmepumpe, die schon in Home Assistant einge
 - **Kühlbetrieb:** kühlt an heißen Tagen und stoppt, bevor Kondenswasser entsteht
 - **Arbeitszahl:** Verhältnis von Wärme zu Strom je Tag, Monat und Jahr, getrennt nach Heizen, Warmwasser und Kühlen
 - **Abtaudiagnose:** zeigt live, wo die Wärmepumpe im Abtaudiagramm steht, und markiert jeden Abtauvorgang
+- **Abtaubild:** nimmt beim Abtauen ein Kamerabild auf, schickt es aufs Handy und behält die letzten 15
 - **Karten fürs Dashboard:** Einstellungen jeder Funktion, Raumklima mit Taupunktreserve und Warmwasser mit Tagesverlauf
 
 Jede Funktion lässt sich einzeln ausschalten. Benötigt Home Assistant 2026.10 oder neuer.
@@ -33,7 +34,7 @@ Den Ordner `custom_components/daikin_waermepumpe_addon` nach `/config/custom_com
 
 ### Vorhandene Automationen ablösen
 
-Eigene Automationen für Heizstab, Sperre, Kühlen, Nachladen und Takten vorher ausschalten. Sonst schalten beide dieselben Geräte.
+Eigene Automationen für Heizstab, Sperre, Kühlen, Nachladen, Takten und Abtaumeldung vorher ausschalten. Sonst schalten beide dieselben Geräte oder du bekommst Meldungen doppelt.
 
 ## Bedienung
 
@@ -229,6 +230,7 @@ titel: Abtaudiagnose  # optional
 diagramm: true
 werte: true           # Abstand zu den Grenzen, Laufzeit seit dem letzten Abtauen
 liste: true           # die letzten fünf Abtauvorgänge
+bilder: true          # gespeicherte Abtaubilder
 ```
 
 Nötig sind unter „Entitäten zuordnen“ die Außenluft (Ta) und der Wärmetauscher (Tb) des Außengeräts. Mit dem „Abtauvorgang“ (ein, solange abgetaut wird) kommen die Punkte der Abtauvorgänge dazu.
@@ -257,13 +259,41 @@ Gezählt wird die Laufzeit seit dem Ende des letzten Abtauens. Ein Abtauvorgang 
 - Die Linien reichen bis −25 °C, das Diagramm beginnt bei −20 °C. Kältere Werte sind am Rand eingezeichnet.
 - Die Diagnose zeigt nur an, sie greift nicht in die Wärmepumpe ein.
 
+## Abtaubild
+
+![Bilder in der Karte, große Ansicht und Einstellungen (Beispieldaten)](docs/abtaubild.png)
+
+Zu Beginn jedes Abtauens nimmt eine Kamera ein Bild auf und schickt es mit einer Meldung aufs Handy. Nötig sind unter „Entitäten zuordnen“ der „Abtauvorgang“ und die „Kamera“. Alles andere ist freiwillig:
+
+- **Kameraposition:** eine Auswahl-Entität (`select`), mit der die Kamera eine gespeicherte Position anfährt. Der Ablauf ist dann: hinfahren, warten, Bild, zurückfahren, Meldung.
+- **Abtaubild an:** eigene Ziele für diese Meldung. Bleibt das Feld leer, gelten die Ziele unter „Benachrichtigung an“.
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Aktiv | Ein | Schaltet die Funktion ein oder aus |
+| Kameraposition für das Bild | Nicht bewegen | Position, die vor dem Bild angefahren wird |
+| Wartezeit vor dem Bild | 3 s | Zeit zum Schwenken und Scharfstellen, 0 bis 60 Sekunden |
+| Kameraposition danach | Nicht bewegen | Position nach dem Bild |
+| Meldung mit Bild | Ein | Aus: Das Bild wird nur gespeichert |
+| Titel, Text | „WP Abtauen“, „Es wird abgetaut! Auslöser: {ausloeser}“ | Platzhalter siehe unten |
+| Bilder behalten | 15 | Ringspeicher mit 1 bis 100 Bildern, das älteste fällt heraus |
+
+Platzhalter für Titel und Text: `{ausloeser}`, `{aussen}`, `{waermetauscher}`, `{laufzeit}` und `{uhrzeit}`. Auslöser und Laufzeit kommen aus der Abtaudiagnose.
+
+- „Testbild“ spielt den ganzen Ablauf durch, auch wenn gerade nicht abgetaut wird.
+- „Letztes Bild“ ist eine Bild-Entität, zum Beispiel für eine Bildkarte oder eigene Automationen.
+- Die Abtaukarte zeigt alle gespeicherten Bilder. Antippen öffnet sie groß, das Kamerasymbol in der Liste öffnet das Bild zum Vorgang. Mit `bilder: false` bleiben sie weg.
+- Die Bilder liegen in `/config/daikin_waermepumpe_addon/abtaubilder` und sind nur nach Anmeldung abrufbar. Sie sind im Backup enthalten und werden gelöscht, wenn du die Integration löschst.
+- Kommt zweimal kein Bild, wird trotzdem gemeldet, mit einem Hinweis.
+- Benachrichtigungs-Entitäten können keine Bilder empfangen. Wähle für das Handy den Dienst `notify.mobile_app_…`.
+
 ## Einstellungen im Dashboard
 
 Diese Karte zeigt Status und Einstellungen einer Funktion. Die Entitäten findet sie selbst, eigene Namen musst du nicht eintragen.
 
 ```yaml
 type: custom:daikin-funktion-card
-funktion: takten      # alle, warmwasser, heizstab, takten, sperre, kuehlen, abtauen, arbeitszahl
+funktion: takten      # alle, warmwasser, heizstab, takten, sperre, kuehlen, abtauen, abtaubild, arbeitszahl
 titel: Takterkennung  # optional
 status: true          # Messwerte und Status
 einstellungen: true   # Einstellungen

@@ -62,9 +62,9 @@ async def test_options_remove_function(hass, plant):
 
 
 async def test_all_entities_have_texts(hass, plant):
-    await plant.start()
+    await plant.start(camera="camera.garten", camera_preset="input_select.modus")
     entries = er.async_entries_for_config_entry(er.async_get(hass), plant.entry.entry_id)
-    assert len(entries) == 90
+    assert len(entries) == 100
     icons = json.loads((ROOT / "icons.json").read_text())["entity"]
     for language in ("de", "en"):
         texts = json.loads((ROOT / "translations" / f"{language}.json").read_text())
@@ -74,9 +74,11 @@ async def test_all_entities_have_texts(hass, plant):
             assert text["name"] and entry.translation_key in icons[entry.domain]
             used.add((entry.domain, entry.translation_key))
             for option in (entry.capabilities or {}).get("options", []):
-                assert text["state"][option]
+                # Die Positionen heißen so, wie die Kamera sie nennt
+                if "preset" not in entry.translation_key or option == "stay":
+                    assert text["state"][option]
         assert used == {(d, k) for d, v in texts["entity"].items() for k in v}
-        assert set(texts["config"]["step"]["user"]["data"]) == set(FORM)
+        assert set(texts["config"]["step"]["user"]["data"]) == set(FORM) | {"camera", "camera_preset", "picture_notify"}
     for entry in entries:
         assert hass.states.get(entry.entity_id).state != "unavailable", entry.entity_id
 

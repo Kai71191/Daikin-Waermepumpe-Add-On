@@ -1,4 +1,4 @@
-"""Monate des Heizstab-Zeitraums und Modus nach dem Kühlen."""
+"""Monate des Heizstabs, Modus nach dem Kühlen und Kamerapositionen."""
 
 from __future__ import annotations
 
@@ -7,9 +7,12 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import COOLING, HEATER, MONTH_DAYS, MONTHS
+from .const import CONF_CAMERA_PRESET, COOLING, HEATER, MONTH_DAYS, MONTHS, PICTURE
 from .entity import AddonEntity
 from .manager import AddonConfigEntry, AddonManager
+
+# Steht für: Kamera nicht bewegen
+STAY = "stay"
 
 
 async def async_setup_entry(
@@ -23,6 +26,10 @@ async def async_setup_entry(
         async_add_entities(SeasonMonth(manager, key) for key in ("start", "end"))
     if manager.ready(COOLING):
         async_add_entities([ModeAfter(manager)])
+    if manager.ready(PICTURE) and manager.entities[CONF_CAMERA_PRESET]:
+        async_add_entities(
+            CameraPreset(manager, key) for key in ("preset_at", "preset_after")
+        )
 
 
 class SeasonMonth(AddonEntity, SelectEntity):
@@ -70,3 +77,30 @@ class ModeAfter(AddonEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Modus ändern."""
         await self.async_change({"after": option})
+
+
+class CameraPreset(AddonEntity, SelectEntity):
+    """Position der Kamera für das Abtaubild oder danach."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, manager: AddonManager, key: str) -> None:
+        """Initialisieren."""
+        super().__init__(manager, PICTURE, key)
+        self._key = key
+
+    @property
+    def options(self) -> list[str]:
+        """Positionen der Kamera; die gewählte bleibt auch ohne Kamera stehen."""
+        return list(
+            dict.fromkeys((STAY, *self.manager.picture.presets, self.current_option))
+        )
+
+    @property
+    def current_option(self) -> str:
+        """Gewählte Position."""
+        return self.settings[self._key] or STAY
+
+    async def async_select_option(self, option: str) -> None:
+        """Position ändern."""
+        await self.async_change({self._key: None if option == STAY else option})

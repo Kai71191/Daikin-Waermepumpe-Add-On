@@ -2,6 +2,7 @@
   "domain": "daikin_waermepumpe_addon",
   "name": "Daikin Wärmepumpe Add-On",
   "after_dependencies": [
+    "camera",
     "notify",
     "recorder",
     "weather"
@@ -21,5 +22,5 @@
   "issue_tracker": "https://github.com/Kai71191/Daikin-Waermepumpe-Add-On/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.13.0"
+  "version": "1.14.0"
 }

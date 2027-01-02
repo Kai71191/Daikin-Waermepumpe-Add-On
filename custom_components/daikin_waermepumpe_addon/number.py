@@ -32,6 +32,7 @@ from .const import (
     COOLING,
     DEFROST,
     HEATER,
+    PICTURE,
     WATER,
 )
 from .entity import AddonEntity
@@ -110,6 +111,8 @@ NUMBERS = (
         COMPRESSOR, "standby_minutes", 5, 720, UnitOfTime.MINUTES, 5, needs=CONF_MODE
     ),
     _whole(DEFROST, "days", 1, 31, UnitOfTime.DAYS, needs=CONF_DEFROSTING),
+    _whole(PICTURE, "wait", 0, 60, UnitOfTime.SECONDS),
+    _whole(PICTURE, "keep", 1, 100),
 )
 
 

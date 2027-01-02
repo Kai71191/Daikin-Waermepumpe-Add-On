@@ -20,6 +20,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, REQUIRED, ROOMS
 from .manager import AddonConfigEntry, AddonManager
+from .picture import PictureView, folder_of, remove_all
 from .rooms import unique_id
 from .websocket import ws_defrost, ws_rooms, ws_water
 
@@ -29,10 +30,12 @@ SCRIPT_URL = f"/{DOMAIN}_static/karten.js"
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.IMAGE,
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.TEXT,
     Platform.TIME,
 ]
 OLD_ENTITIES = {
@@ -63,6 +66,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_rooms)
     websocket_api.async_register_command(hass, ws_water)
     websocket_api.async_register_command(hass, ws_defrost)
+    hass.http.register_view(PictureView())
     return True
 
 
@@ -122,3 +126,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: AddonConfigEntry) -> No
     manager = AddonManager(hass, entry)
     await manager.async_restore_stored()
     await Store(hass, 1, DOMAIN).async_remove()
+    await hass.async_add_executor_job(remove_all, folder_of(hass))

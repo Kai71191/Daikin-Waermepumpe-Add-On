@@ -135,6 +135,22 @@
     .runs th:first-child, .runs td:first-child { text-align:left; padding-left:0; }
     .runs tr:last-child td { border-bottom:0; }
     .runs i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:var(--tone); }
+    .runs .cam { margin-left:8px; color:var(--muted); vertical-align:middle; }
+    .runs .cam ha-icon { --mdc-icon-size:18px; display:block; }
+    .pics { margin-top:18px; }
+    .shots { display:flex; gap:10px; overflow-x:auto; margin:8px -16px 0; padding:2px 16px 6px; }
+    .shots button { flex:none; width:116px; text-align:left; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .shots div, .shots img { display:block; width:116px; height:74px; border-radius:8px; }
+    .shots div { background:var(--line); margin-bottom:4px; }
+    .shots img { object-fit:cover; }
+    dialog { width:min(96vw,1200px); max-width:none; max-height:none; margin:auto; padding:0; border:0; border-radius:12px; overflow:hidden; background:#111; color:#fff; }
+    dialog::backdrop { background:rgba(0,0,0,.8); }
+    dialog .pic { display:grid; place-items:center; min-height:200px; }
+    dialog img { display:block; max-width:100%; max-height:calc(100dvh - 120px); }
+    dialog nav { display:flex; align-items:center; gap:4px; padding:8px; }
+    dialog nav span { flex:1; text-align:center; font-size:14px; line-height:1.35; }
+    dialog nav button { width:44px; height:44px; display:grid; place-items:center; }
+    dialog nav button:disabled { opacity:.3; cursor:default; }
     .legend { margin:14px 0 0; font-size:13px; line-height:1.4; color:var(--muted); }
     .empty { margin:0; line-height:1.5; color:var(--muted); }
     @container (min-width:640px) {
@@ -574,8 +590,100 @@
 
   class DefrostCard extends ChartCard {
     get feed() { return "defrost"; }
+    constructor() {
+      super();
+      // Adressen der geladenen Bilder, damit sie beim Neuzeichnen nicht flackern
+      this._shots = new Map();
+      // Außerhalb der Karte, weil diese bei jedem neuen Wert neu gezeichnet wird
+      this._view = document.createElement("dialog");
+      this._view.innerHTML = `<div class="pic"></div><nav><button data-step="1" aria-label="Älteres Bild"><ha-icon icon="mdi:chevron-left"></ha-icon></button><span></span><button data-step="-1" aria-label="Neueres Bild"><ha-icon icon="mdi:chevron-right"></ha-icon></button><button data-close aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></nav>`;
+      this.shadowRoot.append(this._view);
+      this._root.addEventListener("click", (ev) => {
+        const name = ev.target.closest("[data-picture]")?.dataset.picture;
+        if (name) this._open(name);
+      });
+      this._view.addEventListener("click", (ev) => {
+        const step = ev.target.closest("[data-step]")?.dataset.step;
+        if (step) this._step(Number(step));
+        else if (ev.target === this._view || ev.target.closest("[data-close]")) this._view.close();
+      });
+      this._view.addEventListener("keydown", (ev) => {
+        if (ev.key === "ArrowLeft") this._step(1);
+        if (ev.key === "ArrowRight") this._step(-1);
+      });
+    }
+
+    /* Die Bilder gibt es nur mit Anmeldung, deshalb nicht einfach als Adresse. */
+    async _load(name, small) {
+      const key = `${name}${small ? "?klein" : ""}`;
+      if (!this._shots.has(key)) {
+        const loading = this._hass.fetchWithAuth(`/api/daikin_waermepumpe_addon/abtaubild/${key}`)
+          .then(async (response) => {
+            if (!response.ok) throw new Error(response.status);
+            const url = URL.createObjectURL(await response.blob());
+            this._shots.set(key, { url });
+            return url;
+          })
+          .catch(() => {
+            // Beim nächsten Zeichnen noch einmal versuchen
+            this._shots.delete(key);
+            return null;
+          });
+        this._shots.set(key, { loading });
+      }
+      const { url, loading } = this._shots.get(key);
+      return url ?? loading;
+    }
+    async _open(name) {
+      const { pictures, events } = this._data;
+      const index = pictures.findIndex((p) => p.name === name);
+      const picture = pictures[index];
+      if (!picture) return;
+      this._opened = name;
+      const event = events.find((e) => e.picture === name);
+      const facts = picture.test ? "Testbild" : event
+        ? [`Ta ${num(event.ta)} °C, Tb ${num(event.tb)} °C`, event.cause ? CAUSES[event.cause] : ""].filter(Boolean).join("<br>") : "";
+      this._view.querySelector("span").innerHTML = `<b>${this._day(picture.at)}, ${clock(ms(picture.at), this._zone)}</b>${facts ? `<br>${facts}` : ""}`;
+      this._view.querySelector('[data-step="1"]').disabled = index === pictures.length - 1;
+      this._view.querySelector('[data-step="-1"]').disabled = index === 0;
+      const frame = this._view.querySelector(".pic");
+      frame.textContent = "Wird geladen …";
+      if (!this._view.open) this._view.showModal();
+      const url = await this._load(name, false);
+      if (this._opened !== name) return;
+      if (url) frame.innerHTML = `<img src="${url}" alt="Abtaubild">`;
+      else frame.textContent = "Das Bild lässt sich nicht laden.";
+    }
+    _step(by) {
+      const names = this._data.pictures.map((p) => p.name);
+      const next = names[names.indexOf(this._opened) + by];
+      if (next) this._open(next);
+    }
+    _pictures() {
+      const { pictures } = this._data;
+      if (!pictures.length) return "";
+      return `<div class="pics"><h3>Bilder</h3><div class="shots">${pictures.map(({ name, at, test }) => {
+        const url = this._shots.get(`${name}?klein`)?.url;
+        const label = `${this._day(at)}, ${clock(ms(at), this._zone)}`;
+        return `<button data-picture="${esc(name)}" aria-label="Bild von ${label} ansehen"><div data-shot="${esc(name)}">${url ? `<img src="${url}" alt="">` : ""}</div>${label}${test ? "<br>Testbild" : ""}</button>`;
+      }).join("")}</div></div>`;
+    }
+    _loadShots() {
+      const names = new Set(this._data.pictures.map((p) => p.name));
+      for (const [key, { url }] of this._shots) {
+        const name = key.split("?")[0];
+        if (names.has(name) || name === this._opened) continue;
+        if (url) URL.revokeObjectURL(url);
+        this._shots.delete(key);
+      }
+      for (const { dataset: { shot } } of this._root.querySelectorAll("[data-shot]:empty"))
+        this._load(shot, true).then((url) => {
+          const frame = [...this._root.querySelectorAll("[data-shot]:empty")].find((el) => el.dataset.shot === shot);
+          if (url && frame) frame.innerHTML = `<img src="${url}" alt="">`;
+        });
+    }
     static getConfigForm() {
-      return BaseCard.form({ titel: "Überschrift", diagramm: "Diagramm anzeigen", werte: "Messwerte anzeigen", liste: "Letzte Abtauvorgänge anzeigen" }, ["titel"]);
+      return BaseCard.form({ titel: "Überschrift", diagramm: "Diagramm anzeigen", werte: "Messwerte anzeigen", liste: "Letzte Abtauvorgänge anzeigen", bilder: "Abtaubilder anzeigen" }, ["titel"]);
     }
 
     _headline() {
@@ -670,6 +778,8 @@
     }
     _hover(ev) {
       const svg = this._root.querySelector("svg");
+      // Neu zeichnen würde den Fingertipp auf ein Bild verschlucken
+      if (ev.target.closest("[data-picture]")) return;
       if (!svg || !this._scale || !ev.target.closest(".plot")) return this._leave();
       const box = svg.getBoundingClientRect();
       const reach = ev.pointerType === "touch" ? 28 : 16;
@@ -754,7 +864,7 @@
       const rows = d.events.slice(-5).reverse();
       if (!rows.length) return `<p class="legend">In den letzten ${d.days} Tagen wurde nicht abgetaut.</p>`;
       const heat = d.events.some((e) => e.heat !== null);
-      const columns = [["Beginn", (e) => `<i title="${e.cause === "runtime" ? CAUSES.runtime : e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}`],
+      const columns = [["Beginn", (e) => `<i title="${e.cause === "runtime" ? CAUSES.runtime : e.zone ? ZONES[e.zone].name : "Bereich unbekannt"}"></i>${this._day(e.at)}, ${clock(ms(e.at), this._zone)}${e.picture && this._config.bilder !== false ? `<button class="cam" data-picture="${esc(e.picture)}" aria-label="Bild ansehen"><ha-icon icon="mdi:camera"></ha-icon></button>` : ""}`],
         ["Laufzeit", (e) => e.run === null ? "–" : hours(e.run)], heat ? ["kW", (e) => num(e.heat)] : ["Dauer", (e) => this._lasted(e)],
         ...["ta", "tb", ...(hasTe(d) ? ["te"] : [])].map((key) => [`T${key[1]}`, (e) => e[key] === null ? "–" : `${num(e[key])}°`])];
       const counts = Object.entries(CAUSES).map(([cause, text]) => [d.events.filter((e) => e.cause === cause).length, text]).filter(([n]) => n);
@@ -773,10 +883,14 @@
         return;
       }
       const [level, icon, title, text] = this._headline();
-      const { diagramm = true, werte = true, liste = true } = this._config;
+      const { diagramm = true, werte = true, liste = true, bilder = true } = this._config;
+      const scrolled = this._root.querySelector(".shots")?.scrollLeft;
       this._root.innerHTML = `${this._title()}<div class="head ${level}"><ha-icon icon="${icon}"></ha-icon><div><b>${title}</b>${text ? `<span>${text}</span>` : ""}</div></div>
-        ${diagramm ? this._chart() : ""}${werte && d.enabled ? this._values() : ""}${liste && d.enabled ? this._list() : ""}`;
+        ${diagramm ? this._chart() : ""}${werte && d.enabled ? this._values() : ""}${liste && d.enabled ? this._list() : ""}${bilder ? this._pictures() : ""}`;
       if (diagramm) this._tip();
+      if (!bilder || !d.pictures.length) return;
+      if (scrolled) this._root.querySelector(".shots").scrollLeft = scrolled;
+      this._loadShots();
     }
   }
 
@@ -815,6 +929,11 @@
     abtauen: {
       name: "Abtaudiagnose", area: "defrost", icon: "mdi:snowflake-melt",
       status: ["status", "last", "today"], groups: { "Diagramm": ["days"] },
+    },
+    abtaubild: {
+      name: "Abtaubild", area: "picture", icon: "mdi:camera",
+      status: ["last"],
+      groups: { "Kamera": ["preset_at", "wait", "preset_after"], "Meldung": ["notify", "title", "message", "test"], "Speicher": ["keep"] },
     },
     arbeitszahl: {
       name: "Arbeitszahl", area: "efficiency", icon: "mdi:chart-line",

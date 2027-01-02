@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 
 from homeassistant.components import persistent_notification
@@ -30,21 +32,32 @@ def available_targets(hass: HomeAssistant) -> list[tuple[str, str]]:
 
 
 async def async_notify(
-    hass: HomeAssistant, targets: list[str], title: str, message: str
+    hass: HomeAssistant,
+    targets: list[str],
+    title: str,
+    message: str,
+    *,
+    image: str | None = None,
+    key: str = "cycling",
 ) -> None:
-    """Meldung verschicken, ohne gewähltes Ziel in Home Assistant anzeigen."""
+    """Meldung verschicken, ohne gewähltes Ziel in Home Assistant anzeigen.
+
+    Ein Bild geht nur an notify-Dienste, Entitäten nehmen keines an.
+    """
     sent = False
     for target in targets:
-        data = {"title": title, "message": message}
+        data: dict[str, Any] = {"title": title, "message": message}
         if target.startswith(PREFIX_ENTITY):
             service = "send_message"
             data[ATTR_ENTITY_ID] = target.removeprefix(PREFIX_ENTITY)
         else:
             service = target.removeprefix(PREFIX_SERVICE)
+            if image:
+                data["data"] = {"image": image}
         try:
             await hass.services.async_call("notify", service, data, blocking=True)
             sent = True
         except (HomeAssistantError, vol.Invalid, TimeoutError) as err:
             LOGGER.warning("Benachrichtigung an %s fehlgeschlagen: %s", target, err)
     if not sent:
-        persistent_notification.async_create(hass, message, title, f"{DOMAIN}_cycling")
+        persistent_notification.async_create(hass, message, title, f"{DOMAIN}_{key}")

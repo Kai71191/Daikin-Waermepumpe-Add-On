@@ -60,6 +60,7 @@ from .const import (
     HEATER,
     LOCK,
     LOGGER,
+    PICTURE,
     REQUIRED,
     SCHEMAS,
     SIGNAL_UPDATE,
@@ -73,6 +74,7 @@ from .efficiency import EfficiencyMeter
 from .heater import HeaterControl
 from .lock import LockControl
 from .notifier import async_notify
+from .picture import PictureTaker
 from .rooms import Rooms
 from .water import WaterControl
 
@@ -105,6 +107,7 @@ class AddonManager:
         self.cooling = CoolingControl(self)
         self.efficiency = EfficiencyMeter(self)
         self.defrost = DefrostWatch(self)
+        self.picture = PictureTaker(self)
         self.rooms = Rooms(self, list(entry.options.get(CONF_ROOMS) or []))
         # Der Heizstab zuerst: Das Nachladen richtet sich danach, ob er läuft.
         self._parts = {
@@ -115,6 +118,8 @@ class AddonManager:
             COOLING: self.cooling,
             EFFICIENCY: self.efficiency,
             DEFROST: self.defrost,
+            # Nach der Diagnose, damit der neue Vorgang schon bekannt ist
+            PICTURE: self.picture,
         }
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         self._busy = asyncio.Lock()
@@ -141,6 +146,7 @@ class AddonManager:
         self.settings = merged(data.get("settings"))
         for area, part in self._parts.items():
             part.load(data.get(area) or {})
+        await self.picture.async_prepare()
 
         chosen = {eid for eid in self.entities.values() if eid}
         chosen |= self.rooms.entity_ids
@@ -166,6 +172,7 @@ class AddonManager:
         for unsub in self._unsub:
             unsub()
         self._unsub.clear()
+        await self.picture.async_stop()
         async with self._busy:
             await self.heater.async_release()
             if self.entry.disabled_by:
@@ -202,6 +209,7 @@ class AddonManager:
         Deshalb geht der Heizstab aus, und eine Bereitschaft wegen Taktens endet.
         """
         self._started = False
+        await self.picture.async_stop()
         async with self._busy:
             await self.heater.async_release()
             if self.entities[CONF_MODE]:

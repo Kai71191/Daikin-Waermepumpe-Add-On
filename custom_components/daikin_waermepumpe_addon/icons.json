@@ -55,6 +55,12 @@
       "defrost_enabled": {
         "default": "mdi:snowflake-melt"
       },
+      "picture_enabled": {
+        "default": "mdi:camera"
+      },
+      "picture_notify": {
+        "default": "mdi:message-image-outline"
+      },
       "water_pv": {
         "default": "mdi:solar-power"
       }
@@ -122,6 +128,12 @@
       },
       "defrost_days": {
         "default": "mdi:calendar-range"
+      },
+      "picture_wait": {
+        "default": "mdi:timer-outline"
+      },
+      "picture_keep": {
+        "default": "mdi:image-multiple-outline"
       },
       "water_pv_colder": {
         "default": "mdi:thermometer-minus"
@@ -266,11 +278,33 @@
       },
       "cooling_after": {
         "default": "mdi:keyboard-return"
+      },
+      "picture_preset_at": {
+        "default": "mdi:cctv"
+      },
+      "picture_preset_after": {
+        "default": "mdi:undo-variant"
       }
     },
     "button": {
       "compressor_test": {
         "default": "mdi:bell-ring-outline"
+      },
+      "picture_test": {
+        "default": "mdi:camera-iris"
+      }
+    },
+    "image": {
+      "picture_last": {
+        "default": "mdi:image"
+      }
+    },
+    "text": {
+      "picture_title": {
+        "default": "mdi:format-title"
+      },
+      "picture_message": {
+        "default": "mdi:message-text-outline"
       }
     },
     "binary_sensor": {

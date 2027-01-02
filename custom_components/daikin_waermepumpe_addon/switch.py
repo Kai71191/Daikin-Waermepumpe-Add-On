@@ -18,6 +18,7 @@ from .const import (
     CONF_WATER_TARGET,
     COOLING,
     HEATER,
+    PICTURE,
     REQUIRED,
     WATER,
 )
@@ -52,6 +53,8 @@ async def async_setup_entry(
         entities.append(AddonSwitch(manager, COMPRESSOR, "notify", True))
         if manager.entities[CONF_MODE]:
             entities.append(AddonSwitch(manager, COMPRESSOR, "standby", True))
+    if manager.ready(PICTURE):
+        entities.append(AddonSwitch(manager, PICTURE, "notify", True))
     if manager.ready(HEATER):
         entities.append(AddonSwitch(manager, HEATER, "limit_season", True))
         if manager.entities[CONF_SOC]:

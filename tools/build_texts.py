@@ -588,6 +588,50 @@ R = [
         "Punkte anzeigen für",
         "Show points for",
     ),
+    ("switch", "picture_enabled", "mdi:camera", "Aktiv", "Active"),
+    ("image", "picture_last", "mdi:image", "Letztes Bild", "Last picture"),
+    (
+        "switch",
+        "picture_notify",
+        "mdi:message-image-outline",
+        "Meldung mit Bild",
+        "Notification with picture",
+    ),
+    (
+        "select",
+        "picture_preset_at",
+        "mdi:cctv",
+        "Kameraposition für das Bild",
+        "Camera position for the picture",
+        dict(stay="Nicht bewegen"),
+        dict(stay="Do not move"),
+    ),
+    (
+        "select",
+        "picture_preset_after",
+        "mdi:undo-variant",
+        "Kameraposition danach",
+        "Camera position afterwards",
+        dict(stay="Nicht bewegen"),
+        dict(stay="Do not move"),
+    ),
+    (
+        "number",
+        "picture_wait",
+        "mdi:timer-outline",
+        "Wartezeit vor dem Bild",
+        "Wait before the picture",
+    ),
+    (
+        "number",
+        "picture_keep",
+        "mdi:image-multiple-outline",
+        "Bilder behalten",
+        "Pictures to keep",
+    ),
+    ("text", "picture_title", "mdi:format-title", "Titel", "Title"),
+    ("text", "picture_message", "mdi:message-text-outline", "Text", "Text"),
+    ("button", "picture_test", "mdi:camera-iris", "Testbild", "Test picture"),
     (
         "sensor",
         "water_planned",
@@ -672,11 +716,20 @@ F_DE = {
     ),
     "defrosting": (
         "Abtauvorgang",
-        "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
+        "Ein, solange abgetaut wird. Für das Abtaudiagramm und das Abtaubild.",
+    ),
+    "camera": ("Kamera", "Nimmt beim Abtauen ein Bild auf."),
+    "camera_preset": (
+        "Kameraposition",
+        "Optional. Auswahl, mit der die Kamera eine Position anfährt. Welche, stellst du beim Gerät „Abtaubild“ ein.",
     ),
     "notify": (
         "Benachrichtigung an",
-        "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant.",
+        "Für alle Meldungen. Ohne Auswahl erscheinen sie in Home Assistant.",
+    ),
+    "picture_notify": (
+        "Abtaubild an",
+        "Optional. Andere Ziele für die Meldung beim Abtauen. Leer: dieselben wie oben.",
     ),
 }
 F_EN = {
@@ -735,11 +788,20 @@ F_EN = {
     ),
     "defrosting": (
         "Defrosting",
-        "On while defrosting. Sets the points in the defrost diagram.",
+        "On while defrosting. For the defrost diagram and the defrost picture.",
+    ),
+    "camera": ("Camera", "Takes a picture when defrosting starts."),
+    "camera_preset": (
+        "Camera position",
+        "Optional. Selection that moves the camera to a position. Choose which one on the device “Abtaubild”.",
     ),
     "notify": (
         "Notify",
-        "For the short-cycling alert. Without a selection it appears in Home Assistant.",
+        "For all notifications. Without a selection they appear in Home Assistant.",
+    ),
+    "picture_notify": (
+        "Defrost picture to",
+        "Optional. Other targets for the defrost notification. Empty: same as above.",
     ),
 }
 

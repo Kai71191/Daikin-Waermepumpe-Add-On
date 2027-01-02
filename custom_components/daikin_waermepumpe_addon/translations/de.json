@@ -32,7 +32,10 @@
           "defrost_tb": "Wärmetauscher (Tb)",
           "defrost_te": "Verdampfungstemperatur (Te)",
           "defrosting": "Abtauvorgang",
-          "notify": "Benachrichtigung an"
+          "camera": "Kamera",
+          "camera_preset": "Kameraposition",
+          "notify": "Benachrichtigung an",
+          "picture_notify": "Abtaubild an"
         },
         "data_description": {
           "water_temp": "Aktuelle Temperatur im Speicher.",
@@ -55,8 +58,11 @@
           "defrost_ta": "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
           "defrost_tb": "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
           "defrost_te": "Optional. Nur für Außengeräte, die sie beim Heizen messen. Bei RRLQ006 und RRLQ008 (CAV3) leer lassen.",
-          "defrosting": "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
-          "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
+          "defrosting": "Ein, solange abgetaut wird. Für das Abtaudiagramm und das Abtaubild.",
+          "camera": "Nimmt beim Abtauen ein Bild auf.",
+          "camera_preset": "Optional. Auswahl, mit der die Kamera eine Position anfährt. Welche, stellst du beim Gerät „Abtaubild“ ein.",
+          "notify": "Für alle Meldungen. Ohne Auswahl erscheinen sie in Home Assistant.",
+          "picture_notify": "Optional. Andere Ziele für die Meldung beim Abtauen. Leer: dieselben wie oben."
         }
       }
     }
@@ -100,7 +106,10 @@
           "defrost_tb": "Wärmetauscher (Tb)",
           "defrost_te": "Verdampfungstemperatur (Te)",
           "defrosting": "Abtauvorgang",
-          "notify": "Benachrichtigung an"
+          "camera": "Kamera",
+          "camera_preset": "Kameraposition",
+          "notify": "Benachrichtigung an",
+          "picture_notify": "Abtaubild an"
         },
         "data_description": {
           "water_temp": "Aktuelle Temperatur im Speicher.",
@@ -123,8 +132,11 @@
           "defrost_ta": "Außentemperatur am Außengerät. Für die Abtaudiagnose.",
           "defrost_tb": "Temperatur des Wärmetauschers im Außengerät. Für die Abtaudiagnose.",
           "defrost_te": "Optional. Nur für Außengeräte, die sie beim Heizen messen. Bei RRLQ006 und RRLQ008 (CAV3) leer lassen.",
-          "defrosting": "Ein, solange abgetaut wird. Setzt die Punkte im Abtaudiagramm.",
-          "notify": "Für die Takt-Meldung. Ohne Auswahl erscheint sie in Home Assistant."
+          "defrosting": "Ein, solange abgetaut wird. Für das Abtaudiagramm und das Abtaubild.",
+          "camera": "Nimmt beim Abtauen ein Bild auf.",
+          "camera_preset": "Optional. Auswahl, mit der die Kamera eine Position anfährt. Welche, stellst du beim Gerät „Abtaubild“ ein.",
+          "notify": "Für alle Meldungen. Ohne Auswahl erscheinen sie in Home Assistant.",
+          "picture_notify": "Optional. Andere Ziele für die Meldung beim Abtauen. Leer: dieselben wie oben."
         }
       },
       "rooms": {
@@ -199,6 +211,12 @@
       "defrost_enabled": {
         "name": "Aktiv"
       },
+      "picture_enabled": {
+        "name": "Aktiv"
+      },
+      "picture_notify": {
+        "name": "Meldung mit Bild"
+      },
       "water_pv": {
         "name": "PV-Spitze bevorzugen"
       }
@@ -266,6 +284,12 @@
       },
       "defrost_days": {
         "name": "Punkte anzeigen für"
+      },
+      "picture_wait": {
+        "name": "Wartezeit vor dem Bild"
+      },
+      "picture_keep": {
+        "name": "Bilder behalten"
       },
       "water_pv_colder": {
         "name": "PV-Spitze darf kälter sein um"
@@ -582,6 +606,18 @@
           "cooling": "Kühlen",
           "summer": "Sommer"
         }
+      },
+      "picture_preset_at": {
+        "name": "Kameraposition für das Bild",
+        "state": {
+          "stay": "Nicht bewegen"
+        }
+      },
+      "picture_preset_after": {
+        "name": "Kameraposition danach",
+        "state": {
+          "stay": "Nicht bewegen"
+        }
       }
     },
     "binary_sensor": {
@@ -603,6 +639,22 @@
     "button": {
       "compressor_test": {
         "name": "Testmeldung senden"
+      },
+      "picture_test": {
+        "name": "Testbild"
+      }
+    },
+    "image": {
+      "picture_last": {
+        "name": "Letztes Bild"
+      }
+    },
+    "text": {
+      "picture_title": {
+        "name": "Titel"
+      },
+      "picture_message": {
+        "name": "Text"
       }
     }
   },

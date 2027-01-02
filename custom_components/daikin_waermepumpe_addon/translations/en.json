@@ -32,7 +32,10 @@
           "defrost_tb": "Heat exchanger (Tb)",
           "defrost_te": "Evaporating temperature (Te)",
           "defrosting": "Defrosting",
-          "notify": "Notify"
+          "camera": "Camera",
+          "camera_preset": "Camera position",
+          "notify": "Notify",
+          "picture_notify": "Defrost picture to"
         },
         "data_description": {
           "water_temp": "Current temperature in the tank.",
@@ -55,8 +58,11 @@
           "defrost_ta": "Air temperature at the outdoor unit. For the defrost diagnosis.",
           "defrost_tb": "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
           "defrost_te": "Optional. Only for outdoor units that measure it while heating. Leave empty for RRLQ006 and RRLQ008 (CAV3).",
-          "defrosting": "On while defrosting. Sets the points in the defrost diagram.",
-          "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
+          "defrosting": "On while defrosting. For the defrost diagram and the defrost picture.",
+          "camera": "Takes a picture when defrosting starts.",
+          "camera_preset": "Optional. Selection that moves the camera to a position. Choose which one on the device “Abtaubild”.",
+          "notify": "For all notifications. Without a selection they appear in Home Assistant.",
+          "picture_notify": "Optional. Other targets for the defrost notification. Empty: same as above."
         }
       }
     }
@@ -100,7 +106,10 @@
           "defrost_tb": "Heat exchanger (Tb)",
           "defrost_te": "Evaporating temperature (Te)",
           "defrosting": "Defrosting",
-          "notify": "Notify"
+          "camera": "Camera",
+          "camera_preset": "Camera position",
+          "notify": "Notify",
+          "picture_notify": "Defrost picture to"
         },
         "data_description": {
           "water_temp": "Current temperature in the tank.",
@@ -123,8 +132,11 @@
           "defrost_ta": "Air temperature at the outdoor unit. For the defrost diagnosis.",
           "defrost_tb": "Temperature of the outdoor heat exchanger. For the defrost diagnosis.",
           "defrost_te": "Optional. Only for outdoor units that measure it while heating. Leave empty for RRLQ006 and RRLQ008 (CAV3).",
-          "defrosting": "On while defrosting. Sets the points in the defrost diagram.",
-          "notify": "For the short-cycling alert. Without a selection it appears in Home Assistant."
+          "defrosting": "On while defrosting. For the defrost diagram and the defrost picture.",
+          "camera": "Takes a picture when defrosting starts.",
+          "camera_preset": "Optional. Selection that moves the camera to a position. Choose which one on the device “Abtaubild”.",
+          "notify": "For all notifications. Without a selection they appear in Home Assistant.",
+          "picture_notify": "Optional. Other targets for the defrost notification. Empty: same as above."
         }
       },
       "rooms": {
@@ -199,6 +211,12 @@
       "defrost_enabled": {
         "name": "Active"
       },
+      "picture_enabled": {
+        "name": "Active"
+      },
+      "picture_notify": {
+        "name": "Notification with picture"
+      },
       "water_pv": {
         "name": "Prefer PV peak"
       }
@@ -266,6 +284,12 @@
       },
       "defrost_days": {
         "name": "Show points for"
+      },
+      "picture_wait": {
+        "name": "Wait before the picture"
+      },
+      "picture_keep": {
+        "name": "Pictures to keep"
       },
       "water_pv_colder": {
         "name": "PV peak may be colder by"
@@ -582,6 +606,18 @@
           "cooling": "Cooling",
           "summer": "Summer"
         }
+      },
+      "picture_preset_at": {
+        "name": "Camera position for the picture",
+        "state": {
+          "stay": "Do not move"
+        }
+      },
+      "picture_preset_after": {
+        "name": "Camera position afterwards",
+        "state": {
+          "stay": "Do not move"
+        }
       }
     },
     "binary_sensor": {
@@ -603,6 +639,22 @@
     "button": {
       "compressor_test": {
         "name": "Send test notification"
+      },
+      "picture_test": {
+        "name": "Test picture"
+      }
+    },
+    "image": {
+      "picture_last": {
+        "name": "Last picture"
+      }
+    },
+    "text": {
+      "picture_title": {
+        "name": "Title"
+      },
+      "picture_message": {
+        "name": "Text"
       }
     }
   },

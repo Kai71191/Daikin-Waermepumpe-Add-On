@@ -23,6 +23,7 @@ from .const import (
     CONF_THERMAL,
     DEFROST,
     LOGGER,
+    PICTURE,
 )
 
 if TYPE_CHECKING:
@@ -259,6 +260,9 @@ class DefrostWatch:
             "min_run": MIN_RUN,
             "max_run": MAX_RUN,
             "interval": interval_of(self.events),
+            "pictures": self.manager.picture.card_data()
+            if self.manager.ready(PICTURE)
+            else [],
             "upper_limit": None if ta is None else round(limit(UPPER, ta), 1),
             "lower_limit": None if ta is None else round(limit(LOWER, ta), 1),
             "days": self.settings["days"],
@@ -275,6 +279,7 @@ class DefrostWatch:
                     "zone": zone_of(event["ta"], event["tb"]),
                     "cause": (cause := cause_of(event)),
                     "by_te": _by_te(event, cause),
+                    "picture": self.manager.picture.picture_of(event),
                 }
                 for event in self.events
                 if datetime.fromisoformat(event["at"]) >= since

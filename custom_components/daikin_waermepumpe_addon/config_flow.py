@@ -22,6 +22,8 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_CAMERA,
+    CONF_CAMERA_PRESET,
     CONF_COMPRESSOR,
     CONF_CONTACT,
     CONF_DAY_TEMP,
@@ -37,6 +39,7 @@ from .const import (
     CONF_NOTIFY,
     CONF_OPERATION,
     CONF_OUTDOOR,
+    CONF_PICTURE_NOTIFY,
     CONF_PV_PEAK,
     CONF_ROOMS,
     CONF_SOC,
@@ -84,6 +87,8 @@ _DOMAINS = {
     CONF_DEFROST_TB: ["sensor", "input_number"],
     CONF_DEFROST_TE: ["sensor", "input_number"],
     CONF_DEFROSTING: ["binary_sensor", "input_boolean"],
+    CONF_CAMERA: ["camera"],
+    CONF_CAMERA_PRESET: ["select", "input_select"],
 }
 # Passt genau eine vorhandene Entität, ist sie bei der Einrichtung vorausgefüllt.
 _GUESSES = {
@@ -130,16 +135,17 @@ def _schema(hass: HomeAssistant, chosen: list[str]) -> vol.Schema:
         vol.Optional(key): EntitySelector(EntitySelectorConfig(domain=_DOMAINS[key]))
         for key in ENTITY_KEYS
     }
-    fields[vol.Optional(CONF_NOTIFY)] = SelectSelector(
-        SelectSelectorConfig(
-            options=[
-                SelectOptionDict(value=value, label=label)
-                for value, label in targets.items()
-            ],
-            multiple=True,
-            mode=SelectSelectorMode.DROPDOWN,
+    for key in (CONF_NOTIFY, CONF_PICTURE_NOTIFY):
+        fields[vol.Optional(key)] = SelectSelector(
+            SelectSelectorConfig(
+                options=[
+                    SelectOptionDict(value=value, label=label)
+                    for value, label in targets.items()
+                ],
+                multiple=True,
+                mode=SelectSelectorMode.DROPDOWN,
+            )
         )
-    )
     return vol.Schema(fields)
 
 
@@ -229,10 +235,15 @@ class AddonOptionsFlow(OptionsFlow):
         # Felder, die es bei der letzten Einrichtung noch nicht gab, vorausfüllen
         guess = {k: v for k, v in _guess(self.hass).items() if k not in current}
         known = {k: v for k, v in current.items() if v is not None}
+        chosen = [
+            target
+            for key in (CONF_NOTIFY, CONF_PICTURE_NOTIFY)
+            for target in current.get(key, [])
+        ]
         return self.async_show_form(
             step_id="entities",
             data_schema=self.add_suggested_values_to_schema(
-                _schema(self.hass, list(current.get(CONF_NOTIFY, []))),
+                _schema(self.hass, chosen),
                 {**guess, **known} if user_input is None else user_input,
             ),
             errors=errors,

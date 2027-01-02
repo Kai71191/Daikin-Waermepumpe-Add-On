@@ -36,7 +36,11 @@ CONF_DEFROST_TA = "defrost_ta"
 CONF_DEFROST_TB = "defrost_tb"
 CONF_DEFROST_TE = "defrost_te"
 CONF_DEFROSTING = "defrosting"
+CONF_CAMERA = "camera"
+CONF_CAMERA_PRESET = "camera_preset"
 CONF_NOTIFY = "notify"
+# Eigene Ziele für das Abtaubild, leer: dieselben wie sonst
+CONF_PICTURE_NOTIFY = "picture_notify"
 CONF_ROOMS = "rooms"
 ENTITY_KEYS = (
     CONF_WATER_TEMP,
@@ -60,6 +64,8 @@ ENTITY_KEYS = (
     CONF_DEFROST_TB,
     CONF_DEFROST_TE,
     CONF_DEFROSTING,
+    CONF_CAMERA,
+    CONF_CAMERA_PRESET,
 )
 
 # Bereiche (je ein Gerät) und was sie mindestens brauchen
@@ -70,6 +76,7 @@ LOCK = "lock"
 COOLING = "cooling"
 EFFICIENCY = "efficiency"
 DEFROST = "defrost"
+PICTURE = "picture"
 # Gerät ohne Einstellungen, je Raum ein Taupunkt
 ROOMS = "rooms"
 REQUIRED = {
@@ -80,6 +87,7 @@ REQUIRED = {
     COOLING: (CONF_MODE, CONF_DAY_TEMP),
     EFFICIENCY: (CONF_THERMAL, CONF_ELECTRIC, CONF_COMPRESSOR),
     DEFROST: (CONF_DEFROST_TA, CONF_DEFROST_TB),
+    PICTURE: (CONF_DEFROSTING, CONF_CAMERA),
 }
 DEVICE_NAMES = {
     WATER: "Warmwasser nachladen",
@@ -89,6 +97,7 @@ DEVICE_NAMES = {
     COOLING: "Kühlbetrieb",
     EFFICIENCY: "Arbeitszahl",
     DEFROST: "Abtaudiagnose",
+    PICTURE: "Abtaubild",
     ROOMS: "Räume",
 }
 
@@ -183,6 +192,20 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     EFFICIENCY: {"enabled": True},
     # So viele Tage bleiben die Abtaupunkte im Diagramm
     DEFROST: {"enabled": True, "days": 7},
+    PICTURE: {
+        "enabled": True,
+        # Aus: nur aufnehmen, keine Meldung
+        "notify": True,
+        # Kameraposition für das Bild und danach, None: nicht bewegen
+        "preset_at": None,
+        "preset_after": None,
+        # Sekunden zwischen Schwenken und Bild
+        "wait": 3,
+        # So viele Bilder bleiben, dann fällt das älteste heraus
+        "keep": 15,
+        "title": "WP Abtauen",
+        "message": "Es wird abgetaut! Auslöser: {ausloeser}",
+    },
 }
 
 
@@ -267,6 +290,18 @@ SCHEMAS: dict[str, vol.Schema] = {
     ),
     EFFICIENCY: vol.Schema({"enabled": bool}),
     DEFROST: vol.Schema({"enabled": bool, "days": _whole(1, 31)}),
+    PICTURE: vol.Schema(
+        {
+            "enabled": bool,
+            "notify": bool,
+            "preset_at": vol.Any(None, str),
+            "preset_after": vol.Any(None, str),
+            "wait": _whole(0, 60),
+            "keep": _whole(1, 100),
+            "title": vol.All(str, vol.Length(min=1, max=100)),
+            "message": vol.All(str, vol.Length(min=1, max=255)),
+        }
+    ),
 }
 
 
